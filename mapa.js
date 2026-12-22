@@ -1,0 +1,460 @@
+// Motor do Mapa das Fórmulas: carrega rede.json, desenha o palco (canvas) e liga os passos da história.
+(async function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const fmt = (v, d = 0) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SOM = window.SOM || { toca() { }, alterna() { return true; }, mudo: true };
+
+  let D;
+  try { D = await fetch('rede.json').then(r => r.json()); }
+  catch (e) { $('#figCount').textContent = 'não foi possível carregar os dados'; return; }
+
+  const NOS = D.nos.map((a, i) => ({ i, s: a[0], n: a[1], m: a[2], t: a[3], c: a[4], x: a[5], y: a[6], v: a[7], l: a[8], rep: a[9], fr: a[10], al: a[11], ik: a[12], mk: a[13] || 0, outros: a[14] || [], rf: a[15] || 0, fs: a[16] || 0, rs: a[17] || [], vc: a[18] || null, tx: a[19] ?? -1, ano: a[20] || 0, irm: a[21] || [], p100: a[22] || 0, pr: a[23] || 0, g: D.marcas[a[2]].g, q: a[8].length }));
+  const ING = D.ing.map(a => ({ n: a[0], f: a[1], av: a[2], irr: a[3], com: a[4], df: a[5], s: a[6], rg: a[7] ?? -1, ex: a[8] || '' }));
+  const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  // preços no Brasil (quando a análise os traz): ofertas por fórmula e preço típico de quem leva cada ingrediente
+  const PRE = new Map(D.precos ? D.precos.itens : []), PING = new Map(D.precos ? D.precos.porIng.map(x => [x[0], x]) : []), reais = v => 'R$ ' + fmt(v, 2);
+  const dataBR = d => { const [a, m, dd] = d.split('-'); return `${+dd} ${MES[+m - 1]} ${a}`; };
+  const regraHTML = r => `<div class="regra"><b>${esc(r.j)}</b><span>${esc(r.texto)}${r.desde ? (r.desde > D.reg.hoje ? '. Vale a partir de ' : '. Em vigor desde ') + dataBR(r.desde) : ''}${r.prateleira ? '; estoque pode ser vendido até ' + dataBR(r.prateleira) : ''}. <a href="${esc(r.fonte)}" target="_blank" rel="noopener">${esc(r.ato)}</a></span></div>`;
+  const N = NOS.length, ZMAX = Math.max(40, Math.round(Math.sqrt(N) * .5));
+  // fotos de frente: folhas de miniaturas na ordem dos pontos (fotos-N.jpg), se existirem
+  let FT = null; const FIMG = []; let redesenha = () => { };
+  try { FT = await fetch('fotos.json').then(r => r.ok ? r.json() : null); } catch (e) { FT = null; }
+  // cada folha de fotos só é baixada quando algum ponto dela vai aparecer (zoom no explorador, passo com embalagens, perfil, busca)
+  const folha = f => { let im = FIMG[f]; if (!im) { im = FIMG[f] = new Image(); im.onload = () => { im.ok = true; redesenha(); }; im.src = `fotos-${f}.jpg`; } return im; };
+  const vaga = i => FT.ordem ? FT.ordem[i] : i;
+  const temFoto = i => !!FT && FT.tem[i] === '1';
+  function foto(i, t) { if (!temFoto(i)) return FT ? `<span class="ft vazio" style="width:${t}px;height:${t}px"></span>` : ''; const q = vaga(i), j = q % FT.porFolha, f = Math.floor(q / FT.porFolha); return `<span class="ft" style="width:${t}px;height:${t}px;background-image:url(fotos-${f}.jpg);background-size:${FT.cols * t}px auto;background-position:-${(j % FT.cols) * t}px -${Math.floor(j / FT.cols) * t}px"></span>`; }
+  const porSlug = new Map(NOS.map(n => [n.s, n.i]));
+  const ingSlug = new Map(ING.map((g, i) => [g.s, i]));
+
+  const FUNC = { 'solvent': 'solvente', 'moisturizer/humectant': 'umectante', 'emollient': 'emoliente', 'preservative': 'conservante', 'surfactant/cleansing': 'tensoativo', 'emulsifying': 'emulsificante', 'viscosity controlling': 'espessante', 'perfuming': 'fragrância', 'antioxidant': 'antioxidante', 'skin-identical ingredient': 'idêntico à pele', 'soothing': 'calmante', 'sunscreen': 'filtro solar', 'chelating': 'quelante', 'buffering': 'ajuste de pH', 'colorant': 'corante', 'exfoliant': 'esfoliante', 'anti-acne': 'antiacne', 'cell-communicating ingredient': 'comunicador celular', 'skin brightening': 'clareador', 'antimicrobial/antibacterial': 'antimicrobiano', 'emulsion stabilising': 'estabilizante', 'abrasive/scrub': 'abrasivo', 'absorbent/mattifier': 'matificante', 'astringent': 'adstringente', 'deodorant': 'desodorante', 'antistatic': 'antiestático', 'hair conditioning': 'condicionante', 'film forming': 'formador de filme', 'skin conditioning': 'condicionante', 'propellant': 'propelente', 'denaturant': 'desnaturante' };
+  const AVAL = ['', 'bom', 'estrela', 'alerta'];
+  // o que cada função faz, em português comum
+  const FUNCEX = { 'solvente': 'dissolve os outros ingredientes', 'umectante': 'puxa água para a pele', 'emoliente': 'amacia e ajuda a segurar a água', 'conservante': 'impede que o produto estrague', 'tensoativo': 'faz espuma e limpa', 'emulsificante': 'mistura a água com o óleo', 'espessante': 'dá corpo à textura', 'fragrância': 'dá cheiro', 'antioxidante': 'protege da oxidação a pele ou a própria fórmula', 'idêntico à pele': 'já existe naturalmente na pele', 'calmante': 'acalma vermelhidão e ardor', 'filtro solar': 'absorve ou reflete a radiação do sol', 'quelante': 'prende metais da água para a fórmula durar', 'ajuste de pH': 'acerta a acidez da fórmula', 'corante': 'dá cor', 'esfoliante': 'solta células mortas', 'antiacne': 'ajuda contra cravos e espinhas', 'comunicador celular': 'sinaliza para a pele se renovar', 'clareador': 'atenua manchas', 'antimicrobiano': 'combate microrganismos', 'estabilizante': 'mantém a mistura estável', 'abrasivo': 'esfolia por atrito', 'matificante': 'tira o brilho', 'adstringente': 'dá sensação de poro fechado', 'desodorante': 'reduz odor', 'condicionante': 'deixa pele ou cabelo macios', 'formador de filme': 'deixa uma película sobre a pele' };
+  // nome comum dos ingredientes mais frequentes
+  const APELIDO = { 'water': 'água', 'glycerin': 'glicerina', 'butylene-glycol': 'butilenoglicol', 'pentylene-glycol': 'pentilenoglicol', 'propylene-glycol': 'propilenoglicol', 'propanediol': 'propanodiol', '1-2-hexanediol': 'hexanodiol', 'caprylyl-glycol': 'caprililglicol', 'niacinamide': 'niacinamida, vitamina B3', 'tocopherol': 'vitamina E', 'tocopheryl-acetate': 'vitamina E (acetato)', 'sodium-hyaluronate': 'ácido hialurônico (sal)', 'hyaluronic-acid': 'ácido hialurônico', 'panthenol': 'pantenol, pró-vitamina B5', 'dimethicone': 'silicone', 'cyclopentasiloxane': 'silicone volátil', 'parfum': 'fragrância', 'alcohol-denat': 'álcool', 'phenoxyethanol': 'fenoxietanol, conservante', 'ethylhexylglycerin': 'auxiliar de conservante', 'titanium-dioxide': 'dióxido de titânio', 'zinc-oxide': 'óxido de zinco', 'caprylic-capric-triglyceride': 'óleo leve derivado de coco', 'cetearyl-alcohol': 'álcool graxo, não resseca', 'cetyl-alcohol': 'álcool graxo, não resseca', 'petrolatum': 'vaselina', 'paraffinum-liquidum': 'óleo mineral', 'squalane': 'esqualano', 'butyrospermum-parkii-butter': 'manteiga de karité', 'salicylic-acid': 'ácido salicílico', 'glycolic-acid': 'ácido glicólico', 'lactic-acid': 'ácido lático', 'citric-acid': 'ácido cítrico', 'ascorbic-acid': 'vitamina C pura', 'retinol': 'retinol, vitamina A', 'urea': 'ureia', 'allantoin': 'alantoína', 'xanthan-gum': 'goma xantana', 'carbomer': 'espessante', 'sodium-hydroxide': 'soda, ajusta a acidez', 'disodium-edta': 'EDTA', 'sodium-chloride': 'sal de cozinha', 'cholesterol': 'colesterol', 'ceramide-np': 'ceramida', 'ceramide-ap': 'ceramida', 'ceramide-eop': 'ceramida', 'butyl-methoxydibenzoylmethane': 'avobenzona, filtro solar', 'homosalate': 'homosalato, filtro solar', 'octocrylene': 'octocrileno, filtro solar', 'ethylhexyl-salicylate': 'octisalato, filtro solar', 'benzophenone-3': 'oxibenzona, filtro solar', 'bis-ethylhexyloxyphenol-methoxyphenyl-triazine': 'Tinosorb S, filtro solar', 'cocamidopropyl-betaine': 'tensoativo suave', 'sodium-laureth-sulfate': 'lauril éter sulfato', 'kaolin': 'argila branca', 'limonene': 'componente de perfume', 'linalool': 'componente de perfume', 'centella-asiatica-extract': 'centela asiática', 'madecassoside': 'ativo da centela', 'adenosine': 'adenosina', 'betaine': 'betaína', 'bht': 'antioxidante da fórmula', 'sodium-benzoate': 'conservante', 'potassium-sorbate': 'conservante', 'glyceryl-stearate': 'emulsionante', 'stearic-acid': 'ácido graxo', 'helianthus-annuus-seed-oil': 'óleo de girassol', 'mannitol': 'manitol, um açúcar', 'xylitol': 'xilitol, um açúcar', 'arginine': 'arginina, um aminoácido' };
+  // notas por família (régua de quatro critérios, de 1 a 5)
+  const NOTA = new Map((D.ingNota || []).map(([i, f, k]) => [i, [f, k]]));
+  const CRIT = [['e', 'Provas em pessoas'], ['p', 'Chega aonde age'], ['s', 'Aguenta na fórmula'], ['t', 'Tolerância']];
+  const pontos = v => '<span class="pts" aria-label="' + v + ' de 5">' + [1, 2, 3, 4, 5].map(k => `<i${k <= v ? ' class="on"' : ''}></i>`).join('') + '</span>';
+  function blocoNota(g) { const r = NOTA.get(g); if (!r) return ''; const F = D.notas[r[0]], f = F.formas[r[1]];
+    let h = `<h4>Nota na família “${esc(F.familia)}”</h4><div class="notaG"><b>${fmt(f.nota, 1)}</b><span>de 10 · ${esc(f.nome)}</span></div>`;
+    h += '<div class="crit">' + CRIT.map(([c, t]) => `<div><span>${t}</span>${pontos(f[c])}</div>`).join('') + '</div>';
+    if (f.pros.length) h += '<p class="pc"><strong>A favor</strong></p><ul class="pcl">' + f.pros.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
+    if (f.contras.length) h += '<p class="pc"><strong>Contra</strong></p><ul class="pcl">' + f.contras.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
+    if (f.custo) h += `<p class="dica">Custo: ${esc(f.custo)}</p>`;
+    if (f.patente) h += `<p class="dica">Patente: ${esc(f.patente)}</p>`;
+    if (F.limite) h += `<p class="selo">${esc(F.limite)}</p>`;
+    const alt = F.formas.map((x, k) => [x, k]).filter(([x, k]) => k !== r[1] && x.ing.length).sort((a, b) => b[0].nota - a[0].nota);
+    if (alt.length) h += '<h4>Alternativas da mesma família</h4><div class="viz">' + alt.map(([x]) => `<button type="button" data-g="${x.ing[0]}"><span><small>${fmt(x.n)} fórmulas</small><span>${esc(x.nome)}</span></span><b>${fmt(x.nota, 1)}</b></button>`).join('') + '</div>';
+    h += `<p class="dica">A nota vale para o ingrediente, não para o produto: no frasco, tudo depende da dose. ${f.fontes.length ? 'Fontes: ' + f.fontes.map((u, k) => `<a href="${esc(u)}" target="_blank" rel="noopener">${k + 1}</a>`).join(', ') + '.' : ''}</p>`;
+    return h; }
+  function blocoVC(n) { if (!n.vc || !D.notas) return ''; const F = D.notas.find(x => /vitamina c/i.test(x.familia)); if (!F) return ''; const [nota, det] = n.vc;
+    return `<h4>Vitamina C neste produto</h4><div class="notaG"><b>${fmt(nota, 1)}</b><span>de 10 · ${nota >= 6 ? 'forma boa em dose provável de funcionar' : nota >= 3 ? 'pode entregar, mas a dose é incerta' : nota > 0 ? 'presente, em dose provavelmente baixa' : 'presente só para proteger a fórmula'}</span></div>` +
+      '<div class="lista">' + det.map(([k, pos, fd, decl]) => { const f = F.formas[k]; return `<button type="button" class="li" data-g="${f.ing.find(x => n.l.includes(x))}" style="--wn:${(fd / 100).toFixed(2)}"><span class="p">${pos}</span><span class="nm">${esc(f.nome)}</span><span class="fn">${decl ? fmt(decl, decl % 1 ? 1 : 0) + '% declarados' : fd >= 70 ? 'dose provável' : fd > 0 ? 'dose incerta' : 'abaixo da dose'}</span></button>`; }).join('') + '</div><p class="dica">A nota junta a qualidade de cada forma com a chance de ela estar na dose que funciona, estimada pela posição no rótulo.</p>'; }
+  const apelido = g => APELIDO[ING[g].s] || '';
+  const ap = g => apelido(g) ? ` <small class="ap">${esc(apelido(g))}</small>` : '';
+  const palavra = v => v >= .9 ? 'quase idênticas' : v >= .7 ? 'muito parecidas' : v >= .45 ? 'parecidas em parte' : v >= .2 ? 'pouco em comum' : 'quase nada em comum';
+  const legFamilias = () => '<span>cor do fundo:</span>' + D.familias.map((f, k) => `<span><i class="sw" style="background:var(--t${k + 1});outline:1px solid var(--line-2)"></i>${esc(f.toLowerCase())}</span>`).join('');
+  function amostra(c, q) { const l = NOS.filter(n => n.c === c && temFoto(n.i)); if (!l.length) return []; const cx = D.clusters[c].rot[0], cy = D.clusters[c].rot[1]; const esc0 = [l.reduce((a, n) => (n.x - cx) ** 2 + (n.y - cy) ** 2 < (a.x - cx) ** 2 + (a.y - cy) ** 2 ? n : a)]; while (esc0.length < Math.min(q + 1, l.length)) { let best = null, bd = -1; for (const n of l) { let d = 1e9; for (const e of esc0) d = Math.min(d, (n.x - e.x) ** 2 + (n.y - e.y) ** 2); if (d > bd) { bd = d; best = n; } } esc0.push(best); } return esc0.slice(1).map(n => n.i); }
+  const regioes = rx => D.clusters.filter(k => rx.test(k.curto) || rx.test(k.nome)).map(k => k.c);
+  // a vitrine da farmácia: os mesmos produtos, arrumados por tipo em prateleiras, com algumas embalagens à mostra
+  function vitrine() { const estreito = innerWidth < 860;
+    const GR = [['Limpeza', ['Limpeza']], ['Séruns, tônicos e máscaras', ['Sérum', 'Tônico e água', 'Máscara', 'Olhos']], ['Hidratantes', ['Hidratante', 'Lábios']], ['Protetores solares', ['Protetor solar']], ['Maquiagem, cabelo e outros', ['Maquiagem', 'Cabelo', 'Desodorante', 'Outros']]];
+    const tipoG = new Map(); GR.forEach(([, ts], g) => ts.forEach(t => tipoG.set(D.tipos.indexOf(t), g)));
+    const ng = GR.length, alt = 1 / ng, lay = new Float32Array(2 * N), porG = GR.map(() => []), fotos = [], cont = [];
+    NOS.forEach(n => porG[tipoG.get(n.t) ?? ng - 1].push(n));
+    porG.forEach((l, g) => { l.sort((a, b) => a.m - b.m || a.i - b.i); cont.push(l.length); const comFoto = l.filter(n => temFoto(n.i)), q = Math.min(comFoto.length, estreito ? 6 : 10), esc0 = new Map();
+      for (let k = 0; k < q; k++) esc0.set(comFoto[Math.floor((k + .5) * comFoto.length / q)].i, k);
+      l.forEach((n, j) => { if (esc0.has(n.i)) { lay[2 * n.i] = .05 + .9 * (esc0.get(n.i) + .5) / q; lay[2 * n.i + 1] = g * alt + alt * .65; fotos.push(n.i); } else { lay[2 * n.i] = .02 + .96 * (j + .5) / l.length; lay[2 * n.i + 1] = g * alt + alt * (.27 + .1 * acaso(n.i)); } }); });
+    const sel = new Set(fotos), hpx = $('#palco').clientHeight || 500;
+    return { esticar: true, layout: lay, pad: { l: 10, r: 10, t: 2, b: 6 }, fotos, fotoTam: Math.max(26, Math.min(60, hpx / ng * .42)), estilo: n => sel.has(n.i) ? [0, .9, 1] : [0, .3, .7],
+      fundo(m, c) { for (let g = 0; g < ng; g++) { const y = m.pj.oy + (g * alt + alt * .87) * m.pj.ky; c.fillStyle = COR.ink; c.fillRect(m.pj.ox, y, m.pj.kx, 4); c.fillStyle = COR.n[1]; c.fillRect(m.pj.ox, y + 4, m.pj.kx, 5); } },
+      frente(m, c) { for (let g = 0; g < ng; g++) { const y = m.pj.oy + g * alt * m.pj.ky + 11; m.texto(GR[g][0].toUpperCase(), m.pj.ox + 4, y, { peso: 700, tam: 11.5 }); m.texto(fmt(cont[g]) + ' produtos', m.pj.ox + m.pj.kx - 4, y, { al: 'right', tam: 11.5, cor: COR.muted }); } } }; }
+  const peso = k => 1 / Math.sqrt(k + 1);
+  function sem(a, b) { const wa = new Map(); let ta = 0, tb = 0, c = 0; a.l.forEach((i, k) => { wa.set(i, peso(k)); ta += peso(k); }); b.l.forEach((i, k) => { tb += peso(k); if (wa.has(i)) c += Math.min(peso(k), wa.get(i)); }); return c / (ta + tb - c); }
+  const acaso = i => { let t = (i + 1) * 0x6D2B79F5 | 0; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const acaso2 = i => acaso(i * 7 + 3);
+  function nomeCluster(c, longo) { const k = D.clusters[c]; return (longo ? k.nome : k.curto) || k.nome || D.tipos[k.tipos[0][0]]; }
+
+  function cores() { const cs = getComputedStyle(document.documentElement), g = n => cs.getPropertyValue(n).trim(); return { bg: g('--bg'), ink: g('--ink'), ink2: g('--ink-2'), muted: g('--muted'), line: g('--line'), line2: g('--line-2'), t: [1, 2, 3, 4, 5, 6, 7].map(k => g('--t' + k)), n: [g('--n1'), g('--n2')], card: g('--card'), a: [g('--dot'), g('--a1'), g('--a2'), g('--a3'), g('--ink')], label: g('--canvas') }; }
+  let COR = cores();
+
+  // ------------------------------------------------------------------ palco
+  class Mapa {
+    constructor(cv, o = {}) {
+      this.cv = cv; this.ctx = cv.getContext('2d'); this.o = o; this.W = 0; this.H = 0;
+      this.x = new Float32Array(N); this.y = new Float32Array(N); this.sx = new Float32Array(N); this.sy = new Float32Array(N); this.tx = new Float32Array(N); this.ty = new Float32Array(N);
+      this.al = new Float32Array(N); this.sal = new Float32Array(N); this.tal = new Float32Array(N); this.rr = new Float32Array(N).fill(1); this.srr = new Float32Array(N); this.trr = new Float32Array(N).fill(1);
+      this.cor = new Uint8Array(N); this.pj = { ox: 0, oy: 0, kx: 1, ky: 1 }; this.spj = null; this.tpj = null; this.regA = 0; this.sreg = 0; this.treg = 0; this.c = null; this.t = 1; this.zoomU = null; this.sel = -1;
+      NOS.forEach(n => { this.x[n.i] = n.x; this.y[n.i] = n.y; });
+      new ResizeObserver(() => this.resize()).observe(cv);
+      cv.addEventListener('pointermove', e => this.hover(e)); cv.addEventListener('pointerleave', () => tip(null));
+      cv.addEventListener('click', e => { const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, cx = (this.caixas || []).find(b => mx >= b[0] && mx <= b[0] + b[2] && my >= b[1] && my <= b[1] + b[3]); if (cx && o.onRegiao) return o.onRegiao(cx[4]); const i = this.perto(e); if (o.onPick && i >= 0) o.onPick(i); });
+      if (o.interativo) this.gestos();
+    }
+    resize() { const r = this.cv.getBoundingClientRect(); if (!r.width || !r.height) return; const d = Math.min(2, devicePixelRatio || 1); this.W = r.width; this.H = r.height; this.cv.width = Math.round(r.width * d); this.cv.height = Math.round(r.height * d); this.d = d; if (this.c) { this.tpj = this.alvoPj(this.c); if (this.t >= 1) this.pj = { ...this.tpj }; } this.draw(); }
+    caixa(x0, y0, x1, y1, pad) { const w = this.W - pad.l - pad.r, h = this.H - pad.t - pad.b, k = Math.min(w / Math.max(1e-6, x1 - x0), h / Math.max(1e-6, y1 - y0)); return { kx: k, ky: k, ox: pad.l + w / 2 - (x0 + x1) / 2 * k, oy: pad.t + h / 2 - (y0 + y1) / 2 * k }; }
+    alvoPj(c) {
+      if (c.esticar) { const p = c.pad || { l: 12, r: 14, t: 10, b: 30 }; return { ox: p.l, oy: p.t, kx: this.W - p.l - p.r, ky: this.H - p.t - p.b }; }
+      const pad = { l: 14, r: 14, t: 14, b: 14 };
+      if (c.foco && c.foco.length) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const i of c.foco) { x0 = Math.min(x0, NOS[i].x); x1 = Math.max(x1, NOS[i].x); y0 = Math.min(y0, NOS[i].y); y1 = Math.max(y1, NOS[i].y); } const mg = c.focoMargem ?? .35, m = Math.max(18, (x1 - x0) * mg, (y1 - y0) * mg); return this.caixa(x0 - m, y0 - m, x1 + m, y1 + m, pad); }
+      const p = this.caixa(0, 0, D.larg, D.alt, pad);
+      if (this.zoomU) { const z = this.zoomU; return { kx: p.kx * z.k, ky: p.ky * z.k, ox: this.W / 2 - z.cx * p.kx * z.k, oy: this.H / 2 - z.cy * p.ky * z.k }; }
+      return p;
+    }
+    cena(c, imediato) { this.toque();
+      this.c = c; if (!this.W) { const r = this.cv.getBoundingClientRect(); this.W = r.width; this.H = r.height; }
+      for (let i = 0; i < N; i++) {
+        this.sx[i] = this.x[i]; this.sy[i] = this.y[i]; this.sal[i] = this.al[i]; this.srr[i] = this.rr[i];
+        if (c.layout) { this.tx[i] = c.layout[2 * i]; this.ty[i] = c.layout[2 * i + 1]; } else { this.tx[i] = NOS[i].x; this.ty[i] = NOS[i].y; }
+        const e = c.estilo ? c.estilo(NOS[i]) : [0, .8, 1]; this.cor[i] = e[0]; this.tal[i] = e[1]; this.trr[i] = e[2] || 1;
+      }
+      this.spj = { ...this.pj }; this.tpj = this.alvoPj(c); this.sreg = this.regA; this.treg = c.regioes ? 1 : 0;
+      // quando o palco troca de "espaço" (mapa <-> gráfico), os pontos viajam em coordenadas de tela
+      this.troca = !!this.ultEst !== !!c.esticar; this.ultEst = !!c.esticar;
+      if (this.troca) for (let i = 0; i < N; i++) { this.sx[i] = this.spj.ox + this.sx[i] * this.spj.kx; this.sy[i] = this.spj.oy + this.sy[i] * this.spj.ky; }
+      if (imediato || reduz) { this.t = 1; this.fim(); this.draw(); return; }
+      this.t = 0; const t0 = performance.now(), dur = c.dur || 850;
+      cancelAnimationFrame(this.raf);
+      const passo = now => { this.t = Math.min(1, (now - t0) / dur); const e = this.t < .5 ? 4 * this.t ** 3 : 1 - (-2 * this.t + 2) ** 3 / 2;
+        for (let i = 0; i < N; i++) { this.al[i] = this.sal[i] + (this.tal[i] - this.sal[i]) * e; this.rr[i] = this.srr[i] + (this.trr[i] - this.srr[i]) * e;
+          if (this.troca) { const ax = this.tpj.ox + this.tx[i] * this.tpj.kx, ay = this.tpj.oy + this.ty[i] * this.tpj.ky; this.x[i] = this.sx[i] + (ax - this.sx[i]) * e; this.y[i] = this.sy[i] + (ay - this.sy[i]) * e; }
+          else { this.x[i] = this.sx[i] + (this.tx[i] - this.sx[i]) * e; this.y[i] = this.sy[i] + (this.ty[i] - this.sy[i]) * e; } }
+        if (this.troca) this.pj = { ox: 0, oy: 0, kx: 1, ky: 1 }; else for (const k of ['ox', 'oy', 'kx', 'ky']) this.pj[k] = this.spj[k] + (this.tpj[k] - this.spj[k]) * e;
+        this.regA = this.sreg + (this.treg - this.sreg) * e; this.fase = e;
+        if (this.t >= 1) this.fim(); this.draw(); if (this.t < 1) this.raf = requestAnimationFrame(passo); };
+      this.raf = requestAnimationFrame(passo);
+    }
+    fim() { for (let i = 0; i < N; i++) { this.x[i] = this.tx[i]; this.y[i] = this.ty[i]; this.al[i] = this.tal[i]; this.rr[i] = this.trr[i]; } this.pj = { ...this.tpj }; this.regA = this.treg; this.fase = 1; this.troca = false; }
+    P(x, y) { return [this.pj.ox + x * this.pj.kx, this.pj.oy + y * this.pj.ky]; }
+    raio() { const base = Math.max(1.15, Math.min(3.1, Math.sqrt(this.W * this.H / N) * .17)); if (this.c && this.c.esticar) return base * .9; const fit = Math.min((this.W - 28) / D.larg, (this.H - 28) / D.alt); return base * Math.max(1, Math.min(3.2, Math.sqrt(this.pj.kx / fit))); }
+    texto(t, x, y, o = {}) { const c = this.ctx; c.font = `${o.peso || 500} ${o.tam || 12.5}px ${COR.label}`; c.textAlign = o.al || 'left'; c.textBaseline = o.base || 'middle'; if (o.halo !== false) { c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = COR.card; c.strokeText(t, x, y); } c.fillStyle = o.cor || COR.ink; c.fillText(t, x, y); }
+    draw() {
+      const c = this.ctx, s = this.c; if (!s || !this.W) return; c.setTransform(this.d, 0, 0, this.d, 0, 0); c.clearRect(0, 0, this.W, this.H);
+      if (s.multiplos) return this.drawMult(s);
+      const P = (x, y) => this.P(x, y), R = this.raio(), estavel = this.t >= 1 || !this.troca;
+      this.caixas = [];
+      // regiões: tons neutros de azulejo; a cor da família só entra quando o passo é sobre as regiões
+      if (this.regA > .02 && !s.esticar && estavel) { const dest = new Set(s.destaque || []);
+        D.regioes.forEach((aneis, k) => { c.beginPath(); for (const a of aneis) { a.forEach(([x, y], j) => { const [px, py] = P(x, y); j ? c.lineTo(px, py) : c.moveTo(px, py); }); c.closePath(); }
+          const on = dest.has(k); c.globalAlpha = this.regA * (dest.size && !on ? .5 : 1); c.fillStyle = s.tons ? COR.t[D.clusters[k].familia ?? 0] : COR.n[(D.clusters[k].cor ?? k) % 2]; c.fill(); c.lineWidth = on ? 2.5 : 2; c.strokeStyle = on ? COR.ink : COR.card; c.stroke(); }); c.globalAlpha = 1; }
+      if (s.fundo && this.t >= 1) s.fundo(this, c);
+      // ligações
+      // Cada ligação é [a, b, semelhança de 0 a 100]. A opacidade da linha é proporcional à semelhança: o teto (ligA) vale para
+      // receitas idênticas e uma semelhança de 0,40 desenha a 40% dele. Sem o terceiro valor, a linha sai no teto.
+      // Desenhadas em dez faixas de opacidade, para não abrir um traço por linha.
+      const tracaLig = (ligs, teto, larg, cor) => { if (!ligs || !ligs.length || !estavel) return; const NB = 10, lotes = Array.from({ length: NB }, () => []), Wc = this.W, Hc = this.H;
+        for (const l of ligs) { const sv = l[2] == null ? 100 : l[2]; lotes[Math.min(NB - 1, Math.max(0, Math.ceil(sv / 100 * NB) - 1))].push(l); }
+        c.lineWidth = larg; c.strokeStyle = cor; lotes.forEach((lt, k) => { if (!lt.length) return; c.globalAlpha = teto * (k + 1) / NB * (this.fase ?? 1); c.beginPath();
+          for (const [a, b] of lt) { const [x1, y1] = P(this.x[a], this.y[a]), [x2, y2] = P(this.x[b], this.y[b]); if ((x1 < 0 && x2 < 0) || (y1 < 0 && y2 < 0) || (x1 > Wc && x2 > Wc) || (y1 > Hc && y2 > Hc)) continue; c.moveTo(x1, y1); c.lineTo(x2, y2); } c.stroke(); }); c.globalAlpha = 1; };
+      tracaLig(s.rede, s.redeA || .5, s.redeL || .7, COR.ink);
+      tracaLig(s.lig, s.ligA || .35, s.ligL || 1, s.ligCor != null ? COR.a[s.ligCor] : COR.ink);
+      // pontos, em lotes por cor e opacidade
+      const lotes = new Map();
+      for (let i = 0; i < N; i++) { const a = this.al[i]; if (a < .03) continue; const q = a > .8 ? 4 : a > .5 ? 3 : a > .25 ? 2 : 1, k = this.cor[i] * 8 + q; let l = lotes.get(k); if (!l) lotes.set(k, l = []); l.push(i); }
+      const NIV = [0, .16, .38, .65, .95];
+      for (const k of [...lotes.keys()].sort((a, b) => (a >> 3 === 0 ? -1 : 0) - (b >> 3 === 0 ? -1 : 0) || a - b)) { c.globalAlpha = NIV[k & 7]; c.fillStyle = COR.a[k >> 3]; c.beginPath();
+        for (const i of lotes.get(k)) { let px, py; if (this.troca && this.t < 1) { px = this.x[i]; py = this.y[i]; } else[px, py] = P(this.x[i], this.y[i]); if (px < -5 || py < -5 || px > this.W + 5 || py > this.H + 5) continue; const r = R * this.rr[i]; c.moveTo(px + r, py); c.arc(px, py, r, 0, 6.2832); } c.fill(); }
+      c.globalAlpha = 1;
+      if (!estavel) return;
+      // miniaturas: nos passos que pedem, ou no explorador quando o zoom deixa espaço
+      const fl = s.fotos || (this.o.interativo && this.zoomU && this.zoomU.k >= 6.5 ? 'visiveis' : null);
+      if (fl && FT) { const t = fl === 'visiveis' ? Math.max(24, Math.min(78, R * 4.6 * Math.max(1, Math.sqrt(this.zoomU.k / 12)))) : (s.fotoTam || (this.W < 480 ? 38 : 50)); let cont = 0;
+        const poe = i => { if (!temFoto(i)) return; const [px, py] = P(this.x[i], this.y[i]); if (px < -t || py < -t || px > this.W + t || py > this.H + t) return; cont++; const q = vaga(i), j = q % FT.porFolha, im = folha(Math.floor(q / FT.porFolha)); if (!im.ok) return;
+          const x0 = px - t / 2, y0 = py - t / 2, rd = t * .24; const caixa = () => { c.beginPath(); if (c.roundRect) c.roundRect(x0, y0, t, t, rd); else c.rect(x0, y0, t, t); };
+          c.save(); c.shadowColor = 'rgba(42, 24, 56, .22)'; c.shadowBlur = 8; c.shadowOffsetY = 2; caixa(); c.fillStyle = '#ffffff'; c.fill(); c.restore();
+          c.save(); caixa(); c.clip(); c.drawImage(im, (j % FT.cols) * FT.lado, Math.floor(j / FT.cols) * FT.lado, FT.lado, FT.lado, x0, y0, t, t); c.restore();
+          caixa(); c.lineWidth = this.cor[i] ? 2.5 : 1; c.strokeStyle = this.cor[i] ? COR.a[this.cor[i]] : COR.line2; c.stroke(); };
+        if (fl === 'visiveis') { for (let i = 0; i < N && cont < 320; i++) if (this.al[i] > .5) poe(i); } else fl.forEach(poe); }
+      // selecionado
+      if (this.sel >= 0) { const [px, py] = P(this.x[this.sel], this.y[this.sel]); c.lineWidth = 2; c.strokeStyle = COR.ink; c.beginPath(); c.arc(px, py, R * 2.2 + 3, 0, 6.2832); c.stroke(); }
+      // rótulos das regiões
+      if (this.regA > .5 && !s.esticar && s.rotulos !== false) { const dest = new Set(s.destaque || []), usadas = [];
+        const ordem = D.clusters.map((k, i) => i).sort((a, b) => (dest.has(b) - dest.has(a)) || D.clusters[b].n - D.clusters[a].n);
+        for (const k of ordem) { if (Array.isArray(s.rotulos) && !s.rotulos.includes(k)) continue; if (dest.size && !dest.has(k) && s.soDestaque) continue;
+          const [px, py] = P(D.clusters[k].rot[0], D.clusters[k].rot[1]); if (px < 10 || py < 10 || px > this.W - 10 || py > this.H - 10) continue; const linhas = quebra(nomeCluster(k), 16); c.font = `600 12.5px ${COR.label}`; const w = Math.max(...linhas.map(l => c.measureText(l).width)) + 8, h = linhas.length * 15 + 4;
+          const x = Math.max(4, Math.min(this.W - w - 4, px - w / 2)), y = Math.max(4, Math.min(this.H - h - 4, py - h / 2));
+          if (usadas.some(u => x < u[0] + u[2] && x + w > u[0] && y < u[1] + u[3] && y + h > u[1])) continue; usadas.push([x, y, w, h, k]); this.caixas = usadas;
+          c.globalAlpha = this.regA * .9; c.fillStyle = COR.card; c.beginPath(); if (c.roundRect) c.roundRect(x - 3, y - 2, w + 6, h + 3, 7); else c.rect(x - 3, y - 2, w + 6, h + 3); c.fill(); c.globalAlpha = this.regA; linhas.forEach((l, j) => this.texto(l, x + w / 2, y + 9 + j * 15, { al: 'center', peso: 600, halo: false, cor: dest.size && !dest.has(k) ? COR.muted : COR.ink })); c.globalAlpha = 1; } }
+      // notas
+      for (const n of s.notas || []) { const [px, py] = n.i != null ? P(this.x[n.i], this.y[n.i]) : P(n.x, n.y); if (n.i != null) { c.lineWidth = 1.5; c.strokeStyle = COR.ink; c.beginPath(); c.arc(px, py, R * (this.rr[n.i] || 1) + 3, 0, 6.2832); c.stroke(); }
+        const dir = n.lado || (px > this.W * .62 ? 'e' : 'd'); const linhas = quebra(n.t, n.larg || 22); c.font = `600 12.5px ${COR.label}`; const w = Math.max(...linhas.map(l => c.measureText(l).width));
+        let x = dir === 'd' ? px + R + 8 : dir === 'e' ? px - R - 8 - w : px - w / 2; x = Math.max(4, Math.min(this.W - w - 4, x)); let y = (dir === 'c' ? py - R - 8 - linhas.length * 15 : dir === 'b' ? py + R + 10 : py - (linhas.length - 1) * 7.5); y = Math.max(9, Math.min(this.H - linhas.length * 15, y));
+        linhas.forEach((l, j) => this.texto(l, x, y + j * 15, { peso: 600, cor: n.cor != null ? COR.a[n.cor] : COR.ink })); }
+      if (s.frente && this.t >= 1) s.frente(this, c);
+    }
+    drawMult(s) { const c = this.ctx, cel = s.multiplos, cols = this.W < 520 ? 2 : Math.min(3, cel.length), lin = Math.ceil(cel.length / cols), cw = this.W / cols, ch = this.H / lin; c.globalAlpha = Math.min(1, (this.fase ?? 1) * 1.2);
+      cel.forEach((m, j) => { const x0 = (j % cols) * cw, y0 = Math.floor(j / cols) * ch, k = Math.min((cw - 20) / D.larg, (ch - 46) / D.alt), ox = x0 + cw / 2 - D.larg * k / 2, oy = y0 + 36 + (ch - 46 - D.alt * k) / 2;
+        c.fillStyle = COR.a[0]; c.globalAlpha = .3; for (let i = 0; i < N; i++) if (!m.sel[i]) c.fillRect(ox + NOS[i].x * k - .6, oy + NOS[i].y * k - .6, 1.2, 1.2);
+        c.globalAlpha = .95; c.fillStyle = COR.a[m.cor ?? 2]; for (let i = 0; i < N; i++) if (m.sel[i]) c.fillRect(ox + NOS[i].x * k - 1, oy + NOS[i].y * k - 1, 2, 2);
+        c.globalAlpha = 1; this.texto(m.t, x0 + 10, y0 + 13, { peso: 600, tam: 13.5, halo: false }); this.texto(m.sub, x0 + 10, y0 + 28, { tam: 12, cor: COR.muted, halo: false }); });
+      c.globalAlpha = 1; }
+    perto(e) { if (!this.c || this.c.multiplos || this.t < 1) return -1; const r = this.cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top; let best = -1, bd = Math.max(14, this.c.fotos && this.c.fotos !== 'visiveis' ? (this.c.fotoTam || 44) * .55 : 14) ** 2; for (let i = 0; i < N; i++) { if (this.al[i] < .12) continue; const [px, py] = this.P(this.x[i], this.y[i]), d = (px - mx) ** 2 + (py - my) ** 2; if (d < bd || (d === bd && this.al[i] > this.al[best])) { bd = d; best = i; } } return best; }
+    hover(e) { const r0 = this.cv.getBoundingClientRect(), hx = e.clientX - r0.left, hy = e.clientY - r0.top; if (this.o.onRegiao && (this.caixas || []).some(b => hx >= b[0] && hx <= b[0] + b[2] && hy >= b[1] && hy <= b[1] + b[3])) { this.cv.style.cursor = 'pointer'; return tip('<span>Toque para ver o que há nesta região</span>', e.clientX, e.clientY); }
+      const i = this.perto(e); this.cv.style.cursor = i >= 0 && this.o.onPick ? 'pointer' : ''; if (i < 0) return tip(null); const n = NOS[i], extra = this.c.dica ? this.c.dica(n) : D.tipos[n.t] + ' · ' + n.q + ' ingredientes'; tip(`${foto(i, 46)}<span><b>${esc(D.marcas[n.m].nome)}</b>${esc(n.n)}<br>${esc(extra)}<br><i>${esc(origemLinha(n))}</i></span>`, e.clientX, e.clientY); }
+    // com zoom, um dedo anda pelo mapa (sem zoom, o dedo rola a página)
+    toque() { const ta = this.o.interativo && this.zoomU ? 'none' : 'pan-y'; if (this.cv.style.touchAction !== ta) this.cv.style.touchAction = ta; }
+    zoom(f, ax, ay) { const z = this.zoomU || { k: 1, cx: D.larg / 2, cy: D.alt / 2 }; const k = Math.max(1, Math.min(ZMAX, z.k * f)); if (ax != null) { const fx = (ax - this.pj.ox) / this.pj.kx, fy = (ay - this.pj.oy) / this.pj.ky; z.cx = fx + (z.cx - fx) * (z.k / k); z.cy = fy + (z.cy - fy) * (z.k / k); } z.k = k; this.zoomU = k <= 1.001 ? null : z; this.toque(); this.pj = this.tpj = this.alvoPj(this.c); this.draw(); }
+    ir(i, k = 5) { this.zoomU = { k, cx: NOS[i].x, cy: NOS[i].y }; this.cena(this.c); }
+    gestos() { const cv = this.cv, pts = new Map(); let arr = null; this.toque();
+      cv.addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); const r = cv.getBoundingClientRect(); this.zoom(e.deltaY < 0 ? 1.25 : .8, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+      cv.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); if (e.pointerType === 'mouse') { arr = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); } });
+      cv.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; const ant = pts.get(e.pointerId); if ((e.pointerType === 'mouse' ? arr : pts.size === 1) && this.zoomU) { this.zoomU.cx -= (e.clientX - ant[0]) / this.pj.kx; this.zoomU.cy -= (e.clientY - ant[1]) / this.pj.ky; this.pj = this.tpj = this.alvoPj(this.c); this.draw(); this.moveu = true; }
+        else if (pts.size === 2) { const o = [...pts.entries()].find(([id]) => id !== e.pointerId)[1], d0 = Math.hypot(ant[0] - o[0], ant[1] - o[1]), d1 = Math.hypot(e.clientX - o[0], e.clientY - o[1]), r = cv.getBoundingClientRect(); if (d0 > 0) this.zoom(d1 / d0, (e.clientX + o[0]) / 2 - r.left, (e.clientY + o[1]) / 2 - r.top); if (this.zoomU) { this.zoomU.cx -= (e.clientX - ant[0]) / 2 / this.pj.kx; this.zoomU.cy -= (e.clientY - ant[1]) / 2 / this.pj.ky; } }
+        pts.set(e.pointerId, [e.clientX, e.clientY]); });
+      const solta = e => { pts.delete(e.pointerId); arr = null; setTimeout(() => this.moveu = false, 0); }; cv.addEventListener('pointerup', solta); cv.addEventListener('pointercancel', solta);
+      cv.addEventListener('click', e => { if (this.moveu) e.stopImmediatePropagation(); }, true); }
+  }
+  function quebra(t, max) { const out = []; for (const parte of String(t).split('\n')) { let l = ''; for (const w of parte.split(' ')) { if (l && (l + ' ' + w).length > max) { out.push(l); l = w; } else l = l ? l + ' ' + w : w; } if (l) out.push(l); } return out; }
+  const tipEl = $('#tip'); function tip(h, x, y) { if (!h) { tipEl.style.opacity = 0; return; } tipEl.innerHTML = h; tipEl.style.opacity = 1; const w = tipEl.offsetWidth, hh = tipEl.offsetHeight; tipEl.style.transform = `translate(${Math.max(6, Math.min(innerWidth - w - 6, x + 12))}px, ${y + hh + 24 > innerHeight ? y - hh - 12 : y + 16}px)`; }
+
+  // ------------------------------------------------------------------ gráficos em faixas (um grupo por faixa)
+  // o: { x: nó -> valor ou null, dom: [min, max], ticks, fmtTick, cor: nó -> chave, marca: g -> {v, t}, eixo }
+  function faixas(o) { const ng = D.grupos.length, lay = new Float32Array(2 * N), alt = 1 / ng;
+    for (const n of NOS) { const v = o.x(n); lay[2 * n.i] = v == null ? .5 : Math.max(0, Math.min(1, (v - o.dom[0]) / (o.dom[1] - o.dom[0]))); lay[2 * n.i + 1] = n.g * alt + alt * (.3 + .62 * acaso(n.i)); }
+    return { esticar: true, layout: lay, pad: { l: 12, r: 16, t: 6, b: 34 }, estilo: n => o.x(n) == null ? [0, 0, 1] : [o.cor ? o.cor(n) : 0, o.alfa || .6, 1], dica: o.dica,
+      fundo(m, c) { const X = v => m.pj.ox + (v - o.dom[0]) / (o.dom[1] - o.dom[0]) * m.pj.kx, y1 = m.pj.oy + m.pj.ky;
+        c.lineWidth = 1; for (const t of o.ticks) { const x = X(t); c.strokeStyle = COR.line; c.beginPath(); c.moveTo(x, m.pj.oy); c.lineTo(x, y1 + 4); c.stroke(); m.texto(o.fmtTick ? o.fmtTick(t) : String(t), x, y1 + 14, { al: 'center', cor: COR.muted, tam: 12, halo: false }); }
+        if (o.eixo) m.texto(o.eixo, m.pj.ox + m.pj.kx, y1 + 28, { al: 'right', cor: COR.muted, tam: 12, halo: false });
+        for (let g = 0; g < ng; g++) { const y = m.pj.oy + g * alt * m.pj.ky; c.strokeStyle = COR.line2; c.beginPath(); c.moveTo(m.pj.ox, y); c.lineTo(m.pj.ox + m.pj.kx, y); c.stroke(); } },
+      frente(m, c) { const X = v => m.pj.ox + (v - o.dom[0]) / (o.dom[1] - o.dom[0]) * m.pj.kx;
+        for (let g = 0; g < ng; g++) { const y = m.pj.oy + g * alt * m.pj.ky; m.texto(D.grupos[g].nome, m.pj.ox + 2, y + 11, { peso: 600, tam: 13 });
+          const mk = o.marca && o.marca(g); if (mk) { const x = X(mk.v); c.strokeStyle = COR.ink; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y + alt * m.pj.ky * .26); c.lineTo(x, y + alt * m.pj.ky * .96); c.stroke(); const dir = x > m.W * .7; m.texto(mk.t, x + (dir ? -6 : 6), y + 11 + (m.W < 480 ? 15 : 0), { al: dir ? 'right' : 'left', peso: 600, tam: 12.5 }); } } } }; }
+  // faixa proporcional: quem "tem" fica à esquerda, até a fração p do grupo
+  function proporcao(tem, o = {}) { const p = D.grupos.map((_, g) => { const l = NOS.filter(n => n.g === g); return l.filter(tem).length / l.length; });
+    return faixas({ x: n => tem(n) ? p[n.g] * acaso2(n.i) : p[n.g] + (1 - p[n.g]) * acaso2(n.i), dom: [0, 1], ticks: [0, .25, .5, .75, 1], fmtTick: t => Math.round(t * 100) + '%', cor: n => tem(n) ? (o.cor || 2) : 0, alfa: .7,
+      marca: g => ({ v: p[g], t: fmt(p[g] * 100) + '% ' + (o.rot || '') }), dica: o.dica }); }
+
+  // ------------------------------------------------------------------ rótulos lado a lado
+  const rot = $('#rot'), rotA = $('#rotA'), rotB = $('#rotB'), rotL = $('#rotL'), rotSim = $('#rotSim');
+  let rotAtual = null;
+  function colRot(el, n, outro, linhas) { const comuns = outro ? new Set(outro.l) : null; let h = `<h3>${foto(n.i, 42)}<span class="tx"><small>${esc(D.marcas[n.m].nome)}</small><span>${esc(n.n)}</span></span></h3><button type="button" class="og" data-p="${n.i}" aria-label="De onde é esta lista: ${esc(origemLinha(n))}. Abrir o perfil do produto.">${esc(origem(n).curto)}${n.ano ? `<span> · <i>lista de </i>${n.ano}</span>` : ''}</button>`;
+    n.l.slice(0, linhas).forEach((i, k) => { h += `<div class="r${comuns && comuns.has(i) ? ' c' : ''}" data-i="${i}" data-g="${i}"><span class="p">${k + 1}</span><span class="nm" style="--w:${Math.round(peso(k) * 100)}%">${esc(ING[i].n)}</span></div>`; });
+    if (n.l.length > linhas) h += `<div class="r mais"><span class="p"></span><span class="nm">e mais ${n.l.length - linhas}</span></div>`; el.innerHTML = h; }
+  function mostraRot(a, b) { if (a == null) { rot.classList.remove('on'); rotAtual = null; return; } rotAtual = [a, b]; const A = NOS[a], B = b != null ? NOS[b] : null;
+    const estreito = innerWidth < 860;
+    rot.classList.toggle('um', !B);
+    rotSim.innerHTML = B ? `<b>${fmt(sem(A, B), 2)}</b><span><strong>${palavra(sem(A, B))}</strong> · numa escala de 0 (nada em comum) a 1 (mesma lista) · ${A.l.filter(i => B.l.includes(i)).length} ingredientes em comum</span>` : `<span>${A.l.length} ingredientes · a barra mostra o peso de cada posição</span>`;
+    rotA.innerHTML = '<h3><span class="tx"></span></h3>'; const linhas = Math.max(4, Math.min(22, Math.floor((rotA.clientHeight - (estreito ? 86 : 94)) / (estreito ? 20 : 22)) - 1));
+    colRot(rotA, A, B, linhas); if (B) colRot(rotB, B, A, linhas); else rotB.innerHTML = '';
+    if (!B) { $('#frLista').textContent = A.l.map(i => ING[i].n).join(', ') + '.'; const vf = $('#viraFrente'), ka = FT && FT.armario ? FT.armario.indexOf(a) : -1; if (ka >= 0) { vf.style.backgroundImage = 'url(armario.jpg)'; vf.style.backgroundSize = (FT.armario.length * 100) + '% auto'; vf.style.backgroundPosition = (FT.armario.length > 1 ? ka / (FT.armario.length - 1) * 100 : 0) + '% 50%'; } else if (temFoto(a)) { const j = a % FT.porFolha, f = Math.floor(a / FT.porFolha), t = vf.clientWidth || 120; vf.style.backgroundImage = `url(fotos-${f}.jpg)`; vf.style.backgroundSize = `${FT.cols * t}px auto`; vf.style.backgroundPosition = `-${(j % FT.cols) * t}px ${(vf.clientHeight - t) / 2 - Math.floor(j / FT.cols) * t}px`; } }
+    rot.classList.add('on'); requestAnimationFrame(() => linhasRot(B)); }
+  // O frasco vira sozinho uma única vez. Voltar ao passo não repete o giro; quem quiser rever usa o botão.
+  // A volta para a frente é instantânea (sem animação de desvirar) e a legenda troca no meio do giro, quando o verso aparece.
+  let tGira = 0, tLeg = 0, tLida = 0, jaVirou = false;
+  function gira() { const fr = $('#frasco'); jaVirou = true; clearTimeout(tGira); clearTimeout(tLeg); clearTimeout(tLida);
+    fr.classList.add('semt'); fr.classList.remove('gira', 'verso'); void fr.offsetWidth; fr.classList.remove('semt');
+    tGira = setTimeout(() => { fr.classList.add('gira'); SOM.toca('vira'); tLeg = setTimeout(() => fr.classList.add('verso'), reduz ? 0 : 650); tLida = setTimeout(() => fr.classList.add('lida'), reduz ? 0 : 1300); }, reduz ? 0 : 900); }
+  $('#frDeNovo').onclick = gira;
+  let viraPendente = false, figVisivel = false; const tentaVirar = () => { if (viraPendente && figVisivel) { viraPendente = false; gira(); } };
+  new IntersectionObserver(es => { figVisivel = es[0].intersectionRatio >= .6; tentaVirar(); }, { threshold: [0, .6, 1] }).observe($('#fig'));
+  function linhasRot(B) { rotL.innerHTML = ''; if (!B) return; const r0 = rotL.getBoundingClientRect(); if (!r0.width) return; let h = '';
+    rotA.querySelectorAll('.r.c').forEach(ra => { const rb = rotB.querySelector(`.r[data-i="${ra.dataset.i}"]`); if (!rb) return; const a = ra.getBoundingClientRect(), b = rb.getBoundingClientRect(), y1 = a.top + a.height / 2 - r0.top, y2 = b.top + b.height / 2 - r0.top, w = r0.width; h += `<path d="M0 ${y1.toFixed(1)} C ${w * .5} ${y1.toFixed(1)}, ${w * .5} ${y2.toFixed(1)}, ${w} ${y2.toFixed(1)}"/>`; }); rotL.innerHTML = h; }
+  addEventListener('resize', () => { if (rotAtual) mostraRot(...rotAtual); });
+
+  // ------------------------------------------------------------------ história
+  const H = { D, NOS, ING, N, fmt, esc, sem, faixas, proporcao, porSlug, ingSlug, nomeCluster, acaso, amostra, regioes, palavra, temFoto, legFamilias, vitrine };
+  const HIST = window.montaHistoria(H);
+  // lista dos pontos cujas fotos a história e a abertura mostram: o gerador das folhas põe essas fotos juntas, na primeira folha
+  window.__fotosHistoria = () => { const v = new Set(); const de = el => el && el.querySelectorAll('[data-p]').forEach(b => v.add(+b.dataset.p)); HIST.passos.forEach(p => { try { const c = p.cena(); if (Array.isArray(c.fotos)) c.fotos.forEach(i => v.add(i)); if (c.rot) c.rot.forEach(i => i != null && v.add(i)); } catch (e) { } }); de($('#prat')); de($('#atalhos')); de($('#steps')); return [...v]; };
+  if (window.montaRotina) window.montaRotina(H);
+  if (window.montaMarcas) window.montaMarcas(H);
+  if (D.meta.marcas < D.meta.marcasPrevistas) { const pv = $('#previa'); pv.hidden = false; pv.textContent = `Prévia: ${D.meta.marcas} de ${D.meta.marcasPrevistas} marcas no mapa. As outras estão sendo coletadas, e os números mudam quando elas entrarem.`; }
+  document.querySelectorAll('[data-f]').forEach(e => { let v = D; for (const k of e.dataset.f.split('.')) v = v?.[k]; if (v != null) e.textContent = typeof v === 'number' ? fmt(v) : v; });
+  { const n = NOS[HIST.caso]; if (n && $('#inci')) $('#inci').innerHTML = `<b>Ingredients / Ingredientes · ${esc(D.marcas[n.m].nome)} ${esc(n.n)}</b>` + n.l.map((i, k) => `<span data-g="${i}" style="opacity:${(.28 + .72 * peso(k)).toFixed(2)};font-weight:${k < 3 ? 600 : k < 8 ? 500 : 400}">${esc(ING[i].n)}</span>`).join(', ') + '.'; }
+  { const n = NOS[HIST.caso]; if (n && FT && $('#prat')) $('#prat').innerHTML = '<span>As mais parecidas com ele, de 0 a 1:</span>' + n.v.slice(0, 5).map(([q, s]) => `<button type="button" data-p="${q}" aria-label="${esc(D.marcas[NOS[q].m].nome + ' ' + NOS[q].n)}">${foto(q, 66)}<b>${fmt(s / 100, 2)}</b></button>`).join(''); }
+  { const arm = $('#armario'), ids = FT && FT.armario ? FT.armario : [];
+    if (ids.length >= 8) { const q = Math.floor(ids.length / 4) * 4, usa = ids.slice(0, q); $('#armIn').style.gridTemplateRows = `repeat(${q / 4}, 1fr)`;
+      $('#armIn').innerHTML = Array.from({ length: q / 4 }, (_, r) => `<div class="arm-prat">${usa.slice(r * 4, r * 4 + 4).map((i, k) => `<button type="button" class="arm-p${i === HIST.caso ? ' caso' : ''}" ${i === HIST.caso ? 'data-vira' : 'data-p'}="${i}" style="--n:${ids.length * 100}%;--d:${(r * 4 + k) * 70}ms;background-position:${(ids.indexOf(i) / (ids.length - 1) * 100).toFixed(3)}% 0" aria-label="${esc(D.marcas[NOS[i].m].nome + ' ' + NOS[i].n)}"></button>`).join('')}</div>`).join('');
+      arm.querySelectorAll('.arm-porta').forEach(p => p.onclick = () => { arm.classList.toggle('aberto'); SOM.toca('porta'); });
+      const io = new IntersectionObserver(es => { if (es[0].intersectionRatio >= .55) { io.disconnect(); setTimeout(() => { arm.classList.add('aberto'); SOM.toca('porta'); }, reduz ? 0 : 700); } }, { threshold: [0, .55, 1] }); io.observe(arm); }
+    else { arm.hidden = true; $('#armLeg').hidden = true; } }
+  if (D.texturas && D.texturas.length) { const T = D.texturas, by = n => T.find(t => t.nome === n) || {};
+    const AM = ['linear-gradient(160deg, rgba(190, 222, 240, .35), rgba(215, 236, 248, .7))', 'linear-gradient(160deg, rgba(200, 226, 236, .5), rgba(226, 240, 240, .85))', 'linear-gradient(160deg, rgba(246, 232, 190, .7), rgba(252, 244, 216, .95))', 'linear-gradient(160deg, rgba(196, 232, 224, .75), rgba(222, 244, 238, .95))', 'linear-gradient(160deg, #e6f2ee, #f7fbf8)', 'linear-gradient(160deg, #f3f1ea, #fdfcf8)', 'linear-gradient(160deg, #f6efe0, #fffdf6)', 'linear-gradient(160deg, #ecd9a8, #f6e9c6)', 'linear-gradient(160deg, #e2b24a, #f2d27e)'];
+    const to = by('Tônico'), se = by('Sérum e ampola'), cr = by('Creme');
+    $('#texSub').innerHTML = `A textura é o veículo do produto: diz quanto de água e quanto de óleo ele tem, não o que ele trata. Nos rótulos que lemos, a niacinamida (vitamina B3) aparece em <strong>${fmt(to.nia)}% dos tônicos</strong>, ${fmt(se.nia)}% dos séruns e ${fmt(cr.nia)}% dos cremes, quase sempre entre os primeiros ingredientes da lista. Da esquerda para a direita, o que cresce é a parte de óleo.`;
+    $('#texGrid').innerHTML = T.map((t, k) => `<article class="tx"><div class="tx-am" style="background:${AM[k] || AM[0]}" aria-hidden="true"></div><h3>${esc(t.nome)}<small>${fmt(t.n)} produtos</small></h3><p>${esc(t.expl)}</p>
+      <div class="tx-bar" role="img" aria-label="${t.agua}% de água e umectantes, ${t.oleo}% de óleos"><i class="ag" style="width:${t.agua}%"></i><i class="ol" style="width:${t.oleo}%"></i></div>
+      <div class="tx-leg"><span><i class="sw s3"></i>água e umectantes ${fmt(t.agua)}%</span><span><i class="sw s2"></i>óleos ${fmt(t.oleo)}%</span></div>
+      <p class="tx-fato">${fmt(t.ativo)}% levam algum ativo conhecido${t.semAgua >= 25 ? ` · ${fmt(t.semAgua)}% nem têm água no topo da lista` : ''} · lista típica de ${fmt(t.medIng)} ingredientes</p>
+      <button type="button" data-mapa-tx="${k}">Ver no mapa</button></article>`).join('');
+    $('#texNota').textContent = 'Como lemos isso: a textura vem do nome do produto (por exemplo, "toner", "serum", "cream"), só entre os que ficam na pele; limpadores e protetores ficaram de fora. As porcentagens de água e de óleo somam o peso das posições dos ingredientes de cada tipo na lista, não a quantidade real, que as marcas não publicam. "Ativo conhecido" é um ingrediente que o site de origem classifica como clareador, esfoliante, antiacne ou comunicador celular.'; }
+  else $('#texturas').hidden = true;
+  // A história corre em trechos. Depois de um passo com `pausa`, entram os blocos de página inteira daquele capítulo
+  // (a entrevista depois da rotina, a rede das marcas depois de "quem escreve a receita"...) e a história retoma em outro trecho.
+  // O palco é um só: ele muda de trecho junto com o passo ativo.
+  let trecho = $('#historia'), stepsEl = $('#steps');
+  HIST.passos.forEach((p, k) => { const s = document.createElement('section'); s.className = 'step'; s.dataset.k = k; s.innerHTML = `<div class="card"><span class="micro">N° ${String(k + 1).padStart(2, '0')} · ${esc(p.ato)}</span><h2>${p.h}</h2>${p.html}</div>`; stepsEl.appendChild(s);
+    if (p.pausa && k < HIST.passos.length - 1) { let ant = trecho; p.pausa.map(id => document.getElementById(id)).filter(Boolean).forEach(b => { ant.after(b); ant = b; });
+      trecho = document.createElement('div'); trecho.className = 'story'; stepsEl = document.createElement('div'); stepsEl.className = 'steps'; trecho.appendChild(stepsEl); ant.after(trecho); } });
+  $('#metodoTxt').innerHTML = HIST.metodo;
+  const mapa = new Mapa($('#cv'), { onPick: i => abre('p', i), onRegiao: k => abre('r', k) });
+  let ativo = -1;
+  function ativa(k, imediato) { if (k === ativo) return; ativo = k; document.querySelectorAll('.step').forEach((e, j) => e.classList.toggle('on', j === k)); const p = HIST.passos[k], c = p.cena();
+    { const sg = document.querySelectorAll('.step')[k].closest('.story'), fg = $('#fig'); if (fg.parentNode !== sg) { sg.appendChild(fg); mapa.resize(); } }
+    $('#figTit').textContent = c.tit || 'O mapa das fórmulas'; $('#figCount').textContent = c.count || ''; $('#leg').innerHTML = c.leg || '';
+    if (c.rot) { mostraRot(c.rot[0], c.rot[1]); if (c.rot[1] == null) { if (!jaVirou) { viraPendente = true; tentaVirar(); } } else viraPendente = false; } else { mostraRot(null); viraPendente = false; }
+    mapa.cena(c, imediato); if (p.som && !imediato) SOM.toca(p.som); }
+  function medeAtivo() { const fb = ((document.querySelector('.topbar') || {}).offsetHeight || 57) + $('#fig').offsetHeight;      // base do palco quando ele está preso no topo (celular)
+    const alvo = innerWidth < 860 ? fb + (innerHeight - fb) * .45 : innerHeight * .5; let best = 0, bd = 1e9; document.querySelectorAll('.step .card').forEach((e, j) => { const r = e.getBoundingClientRect(), d = Math.abs((r.top + r.bottom) / 2 - alvo); if (d < bd) { bd = d; best = j; } }); ativa(best); }
+  let tick = false; addEventListener('scroll', () => { if (tick) return; tick = true; requestAnimationFrame(() => { tick = false; medeAtivo(); }); }, { passive: true });
+  mapa.resize(); ativa(0, true); medeAtivo();
+  document.fonts && document.fonts.ready.then(() => { mapa.draw(); mapa2.draw(); });
+  const tema = () => { COR = cores(); mapa.draw(); mapa2.draw(); };
+  redesenha = () => { mapa.draw(); mapa2.draw(); };
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', tema); new MutationObserver(tema).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  // ------------------------------------------------------------------ explorador
+  const lente = $('#lente'); let lenteIng = -1;
+  lente.innerHTML = '<option value="">Regiões (padrão)</option>' + `<optgroup label="Grupo">${D.grupos.map((g, i) => `<option value="g${i}">${esc(g.nome)}</option>`).join('')}</optgroup>` + `<optgroup label="Marca">${D.marcas.map((m, i) => [m.nome, i]).sort((a, b) => a[0].localeCompare(b[0])).map(([n, i]) => `<option value="m${i}">${esc(n)}</option>`).join('')}</optgroup>` + `<optgroup label="De onde é a lista (padrão do rótulo)"><option value="k1">Padrão dos EUA</option><option value="k2">Padrão da Europa e do Brasil</option><option value="k3">Rótulo internacional</option><option value="k0">Origem sem pista</option></optgroup>` + (D.precos ? `<optgroup label="Preço"><option value="p1">Com preço no Brasil (${esc(D.precos.loja)})</option></optgroup>` : '') + `<optgroup label="Regulação"><option value="r1">Com ingrediente proibido na UE</option><option value="r2">Com ingrediente proibido no Brasil</option><option value="r4">Com silicone cíclico (sai da UE em 2027)</option><option value="s2">Protetor com filtro fora da lista dos EUA</option><option value="s1">Protetor só com filtros aceitos nos EUA</option></optgroup>` + `<optgroup label="Textura">${(D.texturas || []).map((t, i) => `<option value="x${i}">${esc(t.nome)}</option>`).join('')}</optgroup>` + `<optgroup label="Tipo de produto">${D.tipos.map((t, i) => `<option value="t${i}">${esc(t)}</option>`).join('')}</optgroup>`;
+  $('#ingLista').innerHTML = ING.map((g, i) => [g, i]).filter(([g]) => g.df >= 15 && g.s).sort((a, b) => b[0].df - a[0].df).slice(0, 700).map(([g]) => `<option value="${esc(g.n)}">`).join('');
+  const LEG_LIG = '<span class="leg-lig"><i></i>linha mais forte = receitas mais parecidas</span>';
+  const mapa2 = new Mapa($('#cv2'), { interativo: true, onPick: i => escolhe(i), onRegiao: k => abre('r', k) });
+  function cenaExp() { const v = lente.value, sel = mapa2.sel, ligs = sel >= 0 ? NOS[sel].v.map(([q, sv]) => [sel, q, sv]) : [], verLig = $('#verLig').checked;
+    let c = { regioes: true, tons: true, estilo: n => [0, .7, 1], lig: ligs, ligA: 1, ligL: 1.8, rede: verLig ? D.lig : null, redeA: .3, redeL: .6, tit: 'Todas as fórmulas', count: fmt(N) + ' fórmulas', leg: legFamilias() };
+    const destaca = (f, nome, cor) => { const l = NOS.filter(f), pos = lenteIng >= 0 ? l.map(n => n.l.indexOf(lenteIng) + 1).sort((a, b) => a - b) : null; c.estilo = n => f(n) ? [cor, .95, 1.25] : [0, .22, .85]; c.rotulos = false; c.tons = false; c.redeA = .16; c.count = `${fmt(l.length)} de ${fmt(N)} fórmulas (${fmt(100 * l.length / N, 1)}%)`; c.leg = `<span><i class="sw s${cor}"></i>${esc(nome)}</span><span><i class="sw s0"></i>as demais</span>` + (pos && pos.length ? `<span>posição mediana na lista: ${pos[pos.length >> 1]}ª</span>` : ''); c.tit = nome; };
+    if (lenteIng >= 0) destaca(n => n.l.includes(lenteIng), 'Contêm ' + ING[lenteIng].n, 1);
+    else if (v[0] === 'g') destaca(n => n.g === +v.slice(1), D.grupos[+v.slice(1)].nome, 2);
+    else if (v[0] === 'm') destaca(n => n.m === +v.slice(1), D.marcas[+v.slice(1)].nome, 2);
+    else if (v[0] === 'p') destaca(n => n.pr === 1, 'Com preço no Brasil', 2);
+    else if (v[0] === 'r') destaca(n => n.rf & +v.slice(1), lente.selectedOptions[0].textContent, 2);
+    else if (v[0] === 's') destaca(n => n.fs === +v.slice(1), lente.selectedOptions[0].textContent, 2);
+    else if (v[0] === 'x') destaca(n => n.tx === +v.slice(1), 'Textura: ' + D.texturas[+v.slice(1)].nome, 2);
+    else if (v[0] === 'k') destaca(n => n.mk === +v.slice(1), lente.selectedOptions[0].textContent, 2);
+    else if (v[0] === 't') destaca(n => n.t === +v.slice(1), D.tipos[+v.slice(1)], 2);
+    if (sel >= 0) c.notas = [{ i: sel, t: D.marcas[NOS[sel].m].nome + ' ' + NOS[sel].n, larg: 26 }];
+    $('#fig2Tit').textContent = c.tit; $('#fig2Count').textContent = c.count; $('#leg2').innerHTML = c.leg + (verLig || sel >= 0 ? LEG_LIG : ''); return c; }
+  function atualiza(im) { mapa2.cena(cenaExp(), im); }
+  $('#verLig').addEventListener('change', () => atualiza(true));
+  lente.addEventListener('change', () => { lenteIng = -1; $('#ingBusca').value = ''; atualiza(); });
+  $('#ingBusca').addEventListener('change', e => { const t = e.target.value.trim().toLowerCase(); lenteIng = t ? ING.findIndex(g => g.n.toLowerCase() === t) : -1; if (lenteIng < 0 && t) lenteIng = ING.findIndex(g => g.n.toLowerCase().includes(t)); if (lenteIng >= 0) lente.value = ''; atualiza(); });
+  $('#zmais').onclick = () => mapa2.zoom(1.6, mapa2.W / 2, mapa2.H / 2); $('#zmenos').onclick = () => mapa2.zoom(1 / 1.6, mapa2.W / 2, mapa2.H / 2); $('#zfit').onclick = () => { mapa2.zoomU = null; atualiza(); };
+  function escolhe(i, centra, semPerfil) { mapa2.sel = i; if (centra) mapa2.zoomU = { k: 5, cx: NOS[i].x, cy: NOS[i].y }; atualiza(); if (!semPerfil) abre('p', i); }
+
+  // ------------------------------------------------------------------ perfis de produto e de ingrediente
+  const gav = $('#perfil'), gavIn = $('#perfilIn'); let pilha = [];
+  NOS.forEach(n => { let t = 0; for (let k = 0; k < n.q; k++) t += peso(k); n.sp = t; });
+  let INV = null; const inv = () => { if (!INV) { INV = ING.map(() => []); for (const n of NOS) n.l.forEach((g, k) => INV[g].push([n.i, k])); } return INV; };
+  // linha do 1%: o primeiro ingrediente que, por lei ou na prática, não passa de 1% da fórmula
+  const TETO = new Set(['phenoxyethanol', 'chlorphenesin', 'methylparaben', 'propylparaben', 'ethylparaben', 'benzyl-alcohol', 'dehydroacetic-acid', 'potassium-sorbate', 'sodium-benzoate', 'bht', 'disodium-edta', 'tetrasodium-edta', 'xanthan-gum', 'carbomer', 'parfum', 'ethylhexylglycerin', 'sodium-hyaluronate', 'tocopherol', 'sodium-hydroxide', 'citric-acid'].map(x => ingSlug.get(x)).filter(x => x != null));
+  NOS.forEach(n => { n.l1 = n.l.findIndex(g => TETO.has(g)); });
+  // De onde é a lista. A fonte não informa o país da compra: a pista é o padrão de escrita do rótulo, lido junto com o país da marca.
+  function pCorF() { if (pCorF.v == null) { const l = NOS.filter(n => D.grupos[n.g].nome === 'Coreanas'); pCorF.v = l.length ? Math.round(100 * l.filter(n => n.mk === 1).length / l.length) : 0; } return pCorF.v; }
+  function origem(n) { const g = D.grupos[n.g].nome, cor = g === 'Coreanas', br = g === 'Brasileiras';
+    const curto = ['origem sem pista', 'padrão EUA', br ? 'padrão Brasil/Europa' : 'padrão Europa/Brasil', 'rótulo internacional', 'mais de um padrão'][n.mk];
+    const titulo = ['Não deu para saber de onde é', cor ? 'Rótulo em inglês, no padrão dos Estados Unidos' : 'Rótulo no padrão dos Estados Unidos', br ? 'Rótulo no padrão do Brasil e da Europa' : 'Rótulo no padrão da Europa e do Brasil', 'Rótulo internacional, feito para vários países', 'A mesma lista em rótulos de mais de um padrão'][n.mk];
+    const pista = [
+      'O cadastro original não traz o sinal que usamos para reconhecer o padrão do rótulo.',
+      'No cadastro original, os nomes dos ingredientes estão escritos do jeito dos rótulos americanos.' + (cor ? ` Marcas coreanas também escrevem assim nas listas em inglês: é o caso de ${pCorF()}% das fórmulas coreanas deste mapa. Pode ser a versão vendida na Coreia ou a de exportação.` : ''),
+      'No cadastro original, os nomes dos ingredientes estão escritos do jeito dos rótulos europeus, que o Brasil também segue.' + (br ? ' Como a marca é brasileira, deve ser a versão vendida aqui.' : ' Pode ser a versão da Europa, a do Brasil ou a de outro país que siga esse padrão.'),
+      'No cadastro original, os nomes vêm nos dois jeitos ao mesmo tempo, o americano e o europeu, o que é comum em embalagens que servem a vários países. Não dá para dizer de qual deles é este frasco.',
+      `Esta mesma lista foi cadastrada ${n.rep} vezes, em rótulos escritos de jeitos diferentes. É sinal de que a mesma receita circula em mais de um mercado.`][n.mk];
+    return { curto, titulo, pista, br: br && n.mk === 2, ano: n.ano }; }
+  function origemLinha(n) { const o = origem(n); return o.curto + (o.ano ? ' · lista de ' + o.ano : ''); }
+  function blocoOrigem(n) { const o = origem(n);
+    let h = `<div class="orig"><span class="micro">De onde é esta lista</span><p class="orig-t">${o.titulo}${o.ano ? `<span>Lista cadastrada em ${o.ano}</span>` : ''}</p><p>${o.pista}</p>`;
+    h += `<p>${o.br ? '' : '<strong>A versão vendida no Brasil pode ter outra receita.</strong> '}Quem cadastrou a lista no site não informou onde comprou o frasco${o.ano ? `, e a marca pode ter mudado a fórmula depois de ${o.ano}` : ''}. Na dúvida, compare com a lista do frasco que você tem em mãos.</p>`;
+    if (n.irm.length) h += `<p class="orig-v">Outras versões deste produto no mapa <span>(o número diz quanto cada uma se parece com esta, de 0 a 1)</span></p><div class="viz">` + n.irm.map(([q, s]) => linhaProd(q, `${fmt(s / 100, 2)}<small>${esc(origem(NOS[q]).curto)}</small>`)).join('') + '</div>';
+    return h + '</div>'; }
+  const fnPT = I => I.f.map(f => FUNC[D.funcoes[f]] || D.funcoes[f]);
+  const linhaProd = (q, extra) => { const n = NOS[q]; return `<button type="button" class="lp" data-p="${q}">${foto(q, 38)}<span><small>${esc(D.marcas[n.m].nome)}</small><span>${esc(n.n)}</span></span><b>${extra}</b></button>`; };
+  const precoLista = q => { const of = PRE.get(q); if (!of) return ''; const o = of.slice().sort((x, y) => (y[5] ? 1 : 0) - (x[5] ? 1 : 0) || x[0] - y[0])[0]; return `<small class="pz">${reais(o[0])}${o[1] ? ` · ${fmt(o[1], o[1] % 1 ? 1 : 0)} ${o[2]}` : ''}</small>`; };
+  function blocoPreco(n) { const of = PRE.get(n.i); if (!of) return ''; const P = D.precos;
+    return '<div class="orig preco"><p class="orig-t">Preço no Brasil</p>' + of.map(o => `<p class="pr-l"><b>${reais(o[0])}</b>${o[1] ? `<span>${fmt(o[1], o[1] % 1 ? 1 : 0)} ${o[2]} · ${reais(o[0] / o[1] * 100)} por 100 ${o[2]}</span>` : ''}${o[5] ? '' : '<em>sem estoque na consulta</em>'}<a href="${esc(o[4])}" target="_blank" rel="noopener">${esc((P.lojas && P.lojas[o[6]]) || P.loja)}: ${esc(o[3])}</a></p>`).join('')
+      + `<p>${of.some(o => o[1]) ? 'O valor em destaque é o preço da embalagem. A conta por 100 ml ou 100 g ao lado só serve para comparar embalagens de tamanhos diferentes. ' : ''}Preços consultados em ${dataBR(P.data)} (${esc(P.loja)}). O produto da loja foi ligado a esta fórmula pelo nome: confira se é o mesmo. A lista de ingredientes daqui pode ser de outra versão do produto.</p></div>`; }
+  function perfilProduto(i) { const n = NOS[i], m = D.marcas[n.m];
+    let h = `<div class="fcab">${foto(i, 92)}<div><span class="micro">Produto · ${esc(m.nome)}</span><h3>${esc(n.n)}</h3></div></div>`;
+    h += `<p>${esc(D.tipos[n.t])} do grupo ${esc(D.grupos[n.g].nome)}, com ${n.q} ingrediente${n.q === 1 ? '' : 's'}. No mapa, fica na região <button type="button" class="lk" data-r="${n.c}">${esc(nomeCluster(n.c, true))}</button>.${n.q < 5 ? ' É uma lista curta: poucos produtos se parecem com ela, e por isso o ponto costuma ficar solto, na beira do bairro.' : ''}${m.dono && m.dono !== m.nome ? ' A marca pertence a ' + esc(m.dono) + '.' : ''}${n.rep > 1 ? ` ${n.rep} cadastros trazem esta mesma lista.` : ''}${n.outros.length ? ' Também aparece como ' + n.outros.map(esc).join('; ') + '.' : ''}</p>`;
+    h += `<div class="acoes"><button type="button" data-mapa-p="${i}">Ver no mapa</button><a href="https://inkeedecoder.com/products/${encodeURI(n.s)}" target="_blank" rel="noopener">Abrir na fonte</a></div>`;
+    h += blocoOrigem(n);
+    h += blocoPreco(n);
+    if (n.rs.length) h += '<h4>Atenção regulatória</h4>' + n.rs.map(k => { const s = D.reg.subs[k], g = s.ing.find(x => n.l.includes(x)); const pro = s.regras.filter(r => r.status === 'proibido'); return `<div class="regra"><button type="button" class="lk" data-g="${g}">${esc(s.nome)}</button><span>${s.presenca ? pro.map(r => `${esc(r.j)}: ${r.desde > D.reg.hoje ? 'sai em ' : 'proibido desde '}${dataBR(r.desde)}`).join(' · ') : 'Tem teto de concentração em algum mercado; o rótulo não permite conferir a dose.'}</span></div>`; }).join('');
+    h += blocoVC(n);
+    h += '<h4>Fórmulas mais parecidas</h4><div class="viz">' + n.v.map(([q, s]) => linhaProd(q, `${fmt(s / 100, 2)}<small>${palavra(s / 100)}</small>${precoLista(q)}`)).join('') + '</div>' + (n.v.some(([q]) => PRE.has(q)) ? '<p class="dica">O valor em reais é o preço do produto na loja brasileira onde ele sai mais barato, com o tamanho da embalagem ao lado.</p>' : '');
+    h += '<h4>Ingredientes, na ordem do rótulo</h4><p class="dica">Quem vem primeiro entra em maior quantidade. Não conhece um nome? Toque nele.</p><div class="lista">' + n.l.map((g, k) => { const I = ING[g], f = fnPT(I)[0] || ''; return (k === n.l1 && k > 0 ? '<div class="l1">daqui para baixo, provavelmente menos de 1% da fórmula cada</div>' : '') + `<button type="button" class="li" data-g="${g}" style="--wn:${peso(k).toFixed(3)}"><span class="p">${k + 1}</span><span class="nm">${esc(I.n)}${ap(g)}</span><span class="fn" title="${esc(FUNCEX[f] || '')}">${esc(f)}${I.av ? `<span class="av">${AVAL[I.av]}</span>` : ''}</span></button>`; }).join('') + '</div>';
+    return h; }
+  function perfilIngrediente(g) { const I = ING[g], oc = inv()[g], n = oc.length, pos = oc.map(o => o[1] + 1).sort((a, b) => a - b), base = n / N > .5;
+    const acima = oc.filter(([i, k]) => NOS[i].l1 < 0 || k < NOS[i].l1).length;
+    let h = `<span class="micro">Ingrediente</span><h3>${esc(I.n)}</h3>${apelido(g) ? `<p class="apelido">em português: ${esc(apelido(g))}</p>` : ''}`;
+    const fs = fnPT(I); h += `<p>${fs.length ? 'Para que serve: ' + fs.map(f => `<strong>${esc(f)}</strong>${FUNCEX[f] ? ' (' + esc(FUNCEX[f]) + ')' : ''}`).join('; ') + '.' : 'O site de origem não registra para que ele serve.'}${I.av ? ` Nota do site: ${AVAL[I.av]}.` : ''}${I.irr || I.com ? ` Irritação ${esc(I.irr || '—')}, comedogenicidade ${esc(I.com || '—')} (escala de 0 a 5 do site).` : ''}</p>`;
+    if (I.ex) h += `<p class="selo">Aparece quase só em marcas de <strong>${esc(I.ex)}</strong>. Isso costuma indicar ativo próprio da casa, mas não prova patente.</p>`;
+    if (I.rg >= 0) h += '<h4>Regulação</h4>' + D.reg.subs[I.rg].regras.map(regraHTML).join('');
+    h += blocoNota(g);
+    h += `<div class="nums"><div><b>${fmt(n)}</b><span>fórmulas (${fmt(100 * n / N, 1)}%)</span></div><div><b>${pos[pos.length >> 1]}ª</b><span>posição típica na lista</span></div><div><b>${fmt(100 * acima / n)}%</b><span>das vezes em dose de 1% ou mais</span></div></div>`;
+    { const pi = PING.get(g); if (pi) h += `<p class="dica"><strong>Preço de quem leva:</strong> os ${pi[2]} produtos de cuidado com a pele que têm este ingrediente e preço no Brasil custam ${reais(pi[1])} por 100 ml, no valor do meio. Entre todos os que têm preço, o valor do meio é ${reais(D.precos.mediana)}. Isso mostra em que faixa de preço o ingrediente costuma aparecer, não quanto ele custa.</p>`; }
+    h += `<div class="acoes"><button type="button" data-mapa-g="${g}">Acender no mapa</button></div>`;
+    // em que altura da lista
+    const FX = [[1, 1], [2, 2], [3, 3], [4, 5], [6, 8], [9, 12], [13, 18], [19, 26], [27, 99]], cont = FX.map(([a, b]) => pos.filter(p => p >= a && p <= b).length), mx = Math.max(...cont);
+    h += '<h4>Em que altura da lista ele aparece</h4><div class="hist">' + FX.map(([a, b], k) => `<div title="${fmt(cont[k])} fórmulas"><i style="height:${Math.max(2, Math.round(64 * cont[k] / mx))}px"></i><span>${a === b ? a + 'º' : b > 90 ? a + '+' : a + '–' + b}</span></div>`).join('') + '</div>';
+    // por grupo e por marca
+    const pg = D.grupos.map((gr, k) => [gr.nome, oc.filter(([i]) => NOS[i].g === k).length / gr.n]), pm = D.marcas.map((m, k) => [m.nome, oc.filter(([i]) => NOS[i].m === k).length / m.n]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const barras = l => { const m = Math.max(.0001, ...l.map(x => x[1])); return '<div class="bars">' + l.map(([t, v]) => `<div><span>${esc(t)}</span><i style="--w:${(100 * v / m).toFixed(1)}%"></i><b>${fmt(100 * v, v < .1 ? 1 : 0)}%</b></div>`).join('') + '</div>'; };
+    if (D.grupos.length > 1) h += '<h4>Parcela das fórmulas de cada grupo</h4>' + barras(pg);
+    h += '<h4>Marcas que mais usam</h4>' + barras(pm);
+    // ranking pela fatia da fórmula
+    const rk = oc.map(([i, k]) => [i, k, peso(k) / NOS[i].sp]).sort((a, b) => b[2] - a[2] || NOS[a[0]].q - NOS[b[0]].q);
+    h += `<h4>Onde ele mais pesa</h4><p class="nota">${base ? `Ele está em ${fmt(100 * n / N)}% das fórmulas e quase sempre no topo da lista, então ordenar pela posição empataria tudo. ` : ''}A ordem é pela fatia da fórmula: o peso da posição dele dividido pelo peso da lista inteira. Quanto menos ingredientes dividem o topo com ele, maior a fatia.</p>`;
+    h += '<div class="viz rank">' + rk.slice(0, 40).map(([i, k, f], r) => `<div class="rk${r >= 12 ? ' mais' : ''}"><em>${r + 1}</em>${linhaProd(i, `${k + 1}º de ${NOS[i].q}<small>fatia ${fmt(100 * f, f < .1 ? 1 : 0)}%</small>`)}</div>`).join('') + '</div>' + (rk.length > 12 ? '<button type="button" class="vermais" data-vermais>Mostrar até 40</button>' : '');
+    if (base) { const sem = N - n, tipos = {}; const tem = new Set(oc.map(o => o[0])); NOS.forEach(x => { if (!tem.has(x.i)) tipos[D.tipos[x.t]] = (tipos[D.tipos[x.t]] || 0) + 1; }); const tt = Object.entries(tipos).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      h += `<h4>Onde ele não entra</h4><p>${fmt(sem)} fórmulas não o listam. Os tipos mais comuns entre elas: ${tt.map(([t, v]) => `${esc(t.toLowerCase())} (${fmt(v)})`).join(', ')}.</p>`; }
+    return h; }
+  function perfilRegiao(c) { const k = D.clusters[c], barras = l => { const m = Math.max(.0001, ...l.map(x => x[1])); return '<div class="bars">' + l.map(([t, v]) => `<div><span>${esc(t)}</span><i style="--w:${(100 * v / m).toFixed(1)}%"></i><b>${fmt(100 * v)}%</b></div>`).join('') + '</div>'; };
+    let h = `<span class="micro">Região do mapa · ${esc(D.familias[k.familia] || '')}</span><h3>${esc(k.nome)}</h3><p>${esc(k.resumo)}</p>`;
+    h += `<p class="selo">Uma região junta <strong>fórmulas parecidas</strong>, não um tipo de produto. Por isso um limpador pode morar ao lado de um creme: os dois saíram da mesma receita de base.</p>`;
+    h += `<div class="nums"><div><b>${fmt(k.n)}</b><span>fórmulas</span></div><div><b>${fmt(k.medIng)}</b><span>ingredientes numa fórmula típica</span></div><div><b>${fmt(k.pMarca)}%</b><span>são da ${esc(D.marcas[k.marcasTodas[0][0]].nome)}</span></div></div>`;
+    h += `<div class="acoes"><button type="button" data-mapa-r="${c}">Ver no mapa</button></div>`;
+    h += '<h4>Que tipos de produto tem aqui dentro</h4>' + barras(k.tiposTodos.map(([t, v]) => [D.tipos[t], v / k.n]));
+    h += '<h4>De que marcas</h4>' + barras(k.marcasTodas.map(([m, v]) => [D.marcas[m].nome, v / k.n]));
+    h += '<h4>O que estas fórmulas têm em comum</h4><p class="dica">Ingredientes muito mais frequentes aqui do que no resto do mapa.</p><div class="lista">' + k.dist.slice(0, 8).map(d => `<button type="button" class="li" data-g="${d[0]}" style="--wn:${(d[1] / 100).toFixed(2)}"><span class="p"></span><span class="nm">${esc(ING[d[0]].n)}${ap(d[0])}</span><span class="fn">${d[1]}% aqui · ${d[2]}% fora</span></button>`).join('') + '</div>';
+    h += '<h4>Alguns produtos desta região</h4><div class="viz">' + k.exemplos.map(i => linhaProd(i, esc(D.tipos[NOS[i].t]))).join('') + '</div>';
+    return h; }
+  function pinta() { const [tipo, id] = pilha[pilha.length - 1]; gavIn.innerHTML = (pilha.length > 1 ? '<button type="button" class="volta" data-volta>← voltar</button>' : '') + (tipo === 'p' ? perfilProduto(id) : tipo === 'r' ? perfilRegiao(id) : perfilIngrediente(id)); gav.hidden = false; gavIn.scrollTop = 0;
+    const slug = tipo === 'p' ? NOS[id].s : tipo === 'r' ? '' : ING[id].s; if (/^[a-z0-9-]{1,120}$/.test(slug)) { try { history.replaceState(null, '', '#' + tipo + '-' + slug); } catch (e) { } } }
+  function abre(tipo, id) { const t = pilha[pilha.length - 1]; if (!t || t[0] !== tipo || t[1] !== id) pilha.push([tipo, id]); if (pilha.length > 30) pilha.shift(); pinta(); }
+  function fecha() { gav.hidden = true; pilha = []; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
+  $('#perfilX').onclick = fecha; addEventListener('keydown', e => { if (e.key === 'Escape' && !gav.hidden) fecha(); });
+  // som: botão do topo
+  { const b = $('#somBtn'); if (b) { const pinta = () => { b.setAttribute('aria-pressed', String(!SOM.mudo)); b.setAttribute('aria-label', SOM.mudo ? 'Ligar o som' : 'Desligar o som'); b.title = SOM.mudo ? 'Som desligado' : 'Som ligado'; }; pinta(); b.onclick = () => { SOM.alterna(); pinta(); setTimeout(() => SOM.toca('gota'), 120); }; } }
+  const SOM_GESTO = { limpar: 'limpar', tratar: 'gotas', hidratar: 'creme', proteger: 'spray' };
+  document.addEventListener('click', e => { const ge = e.target.closest('.gesto'); if (ge) { const sv = ge.querySelector('svg'), novo = sv.cloneNode(true); ge.classList.add('toca'); sv.replaceWith(novo); SOM.toca(SOM_GESTO[ge.dataset.gesto]); return; }
+    if (e.target.closest('.arm-p')) SOM.toca('vidro');
+    const mt = e.target.closest('[data-mapa-t]'); if (mt) { lente.value = 't' + mt.dataset.mapaT; lenteIng = -1; $('#ingBusca').value = ''; atualiza(); $('#fig2').scrollIntoView({ block: 'center' }); return; }
+    const mm = e.target.closest('[data-mapa-m]'); if (mm) { lente.value = 'm' + mm.dataset.mapaM; lenteIng = -1; $('#ingBusca').value = ''; atualiza(); $('#fig2').scrollIntoView({ block: 'center' }); return; }
+    const tv = e.target.closest('[data-vira]'); if (tv) { const st = document.querySelector('.step .card'); if (st) st.scrollIntoView({ behavior: reduz ? 'auto' : 'smooth', block: 'center' }); return; }
+    const tx = e.target.closest('[data-mapa-tx]'); if (tx) { lente.value = 'x' + tx.dataset.mapaTx; lenteIng = -1; $('#ingBusca').value = ''; atualiza(); $('#fig2').scrollIntoView({ block: 'center' }); return; }
+    const t = e.target.closest('[data-p],[data-g],[data-r],[data-volta],[data-mapa-p],[data-mapa-g],[data-mapa-r],[data-vermais]'); if (!t) return;
+    if (t.dataset.volta != null) { pilha.pop(); pinta(); }
+    else if (t.dataset.vermais != null) { gavIn.querySelectorAll('.rk.mais').forEach(x => x.classList.remove('mais')); t.remove(); }
+    else if (t.dataset.mapaP != null) { const i = +t.dataset.mapaP; if (innerWidth < 860) gav.hidden = true; escolhe(i, true, true); $('#fig2').scrollIntoView({ block: 'center' }); }
+    else if (t.dataset.mapaG != null) { lenteIng = +t.dataset.mapaG; lente.value = ''; $('#ingBusca').value = ING[lenteIng].n; if (innerWidth < 860) gav.hidden = true; atualiza(); $('#fig2').scrollIntoView({ block: 'center' }); }
+    else if (t.dataset.mapaR != null) { const c = +t.dataset.mapaR, l = NOS.filter(n => n.c === c); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; l.forEach(n => { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); }); mapa2.zoomU = { k: Math.max(1.3, Math.min(8, .8 * Math.min(D.larg / (x1 - x0 + 1), D.alt / (y1 - y0 + 1)))), cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 }; lente.value = ''; lenteIng = -1; if (innerWidth < 860) gav.hidden = true; atualiza(); $('#fig2').scrollIntoView({ block: 'center' }); }
+    else if (t.dataset.r != null) abre('r', +t.dataset.r);
+    else if (t.dataset.p != null) abre('p', +t.dataset.p);
+    else if (t.dataset.g != null) abre('i', +t.dataset.g); });
+  function daHash() { const m = /^#([pi])-([a-z0-9-]+)$/.exec(location.hash); if (!m) return; const id = m[1] === 'p' ? porSlug.get(m[2]) : ingSlug.get(m[2]); if (id != null) abre(m[1], id); }
+  addEventListener('hashchange', daHash); daHash();
+  // busca: a mesma lógica serve a abertura (abre o perfil) e o explorador (centra no mapa)
+  function ligaBusca(inp, sug, aoEscolher) {
+    inp.addEventListener('input', () => { const t = inp.value.trim().toLowerCase(); if (t.length < 2) { sug.hidden = true; return; } const chato = x => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\bvc(?=\d)/g, 'vitamina c ').replace(/\bvit(amin)?\.? ?c\b|\bvc\b/g, 'vitamina c').replace(/[-–]/g, ' ').replace(/\s+/g, ' ');
+      const ps = chato(t).trim().split(' '), r = []; for (const n of NOS) { const alvo = chato(D.marcas[n.m].nome + ' ' + n.n + ' ' + n.outros.join(' ')); if (ps.every(p => alvo.includes(p))) { r.push(n); if (r.length >= 12) break; } }
+      sug.innerHTML = r.length ? r.map(n => `<button type="button" data-i="${n.i}"><span class="ftw" data-fi="${n.i}">${FT ? '<span class="ft vazio" style="width:40px;height:40px"></span>' : ''}</span><span><small>${esc(D.marcas[n.m].nome)}</small>${esc(n.n)}</span></button>`).join('') : '<button type="button" disabled>Nenhum produto com esse nome</button>'; sug.hidden = false;
+      // as fotos das sugestões só entram quando a pessoa para de digitar, e só nas seis primeiras: cada foto pode custar uma folha inteira
+      clearTimeout(inp._tF); inp._tF = setTimeout(() => sug.querySelectorAll('[data-fi]').forEach((e, k) => { if (k < 6) e.innerHTML = foto(+e.dataset.fi, 40); }), 450);
+      sug.querySelectorAll('button[data-i]').forEach(b => b.onclick = () => { sug.hidden = true; inp.value = NOS[+b.dataset.i].n; aoEscolher(+b.dataset.i); }); });
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = sug.querySelector('button[data-i]'); if (b && !sug.hidden) b.click(); } }); }
+  ligaBusca($('#busca'), $('#sug'), i => escolhe(i, true));
+  ligaBusca($('#buscaH'), $('#sugH'), i => { mapa2.sel = i; abre('p', i); });
+  document.addEventListener('click', e => { if (!e.target.closest('.busca')) document.querySelectorAll('.sug').forEach(x => x.hidden = true); });
+  // atalhos da abertura: produtos conhecidos que existem na base
+  { const quer = [['cerave', 'moisturizing cream'], ['ordinary', 'niacinamide 10%'], ['roche', 'cicaplast', 'b5'], ['cosrx', 'snail', 'essence'], ['paula', '2% bha', 'liquid'], ['joseon', 'relief sun'], ['neutrogena', 'hydro boost', 'water gel'], ['bioderma', 'sensibio h2o']], ach = [];
+    for (const ps of quer) { const c = NOS.filter(x => temFoto(x.i) && ps.every(p => (D.marcas[x.m].nome + ' ' + x.n).toLowerCase().includes(p))).sort((a, b) => a.n.length - b.n.length), n = c[0]; if (n) ach.push(n); if (ach.length >= 5) break; }
+    if (ach.length) $('#atalhos').innerHTML = '<span>ou comece por</span>' + ach.map(n => `<button type="button" data-p="${n.i}">${foto(n.i, 30)}<span>${esc(D.marcas[n.m].nome)} ${esc(n.n.length > 26 ? n.n.slice(0, 25) + '…' : n.n)}</span></button>`).join(''); }
+  mapa2.resize(); atualiza(true);
+  // tabela das marcas
+  $('#tabela').innerHTML = '<table><thead><tr><th>Marca</th><th>Dono</th><th>Fórmulas</th><th>Ingredientes (mediana)</th><th>Com fragrância</th><th>Com álcool</th><th>Com ingrediente de alerta</th><th>Vizinhos da própria marca</th><th>Com gêmea em outra marca</th><th>Com proibido na UE</th><th>Com silicone que sai em 2027</th></tr></thead><tbody>' +
+    D.marcas.map((m, i) => [m, i]).sort((a, b) => a[0].g - b[0].g || b[0].n - a[0].n).map(([m, i]) => `<tr><td>${esc(m.nome)}</td><td>${esc(m.dono || m.nome)}</td><td>${fmt(m.n)}</td><td>${fmt(m.medIng)}</td><td>${fmt(m.pFrag)}%</td><td>${fmt(m.pAlc)}%</td><td>${fmt(m.pIcky)}%</td><td>${fmt(D.dentro[i])}%</td><td>${fmt(m.pGem)}%</td><td>${fmt(D.reg.porMarca[i][0])}%</td><td>${fmt(D.reg.porMarca[i][2])}%</td></tr>`).join('') + '</tbody></table>';
+})();
