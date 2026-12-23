@@ -43,7 +43,11 @@
       { id: 'outros', nome: 'Outros ativos', curto: 'Outros ativos', familias: ['antissinais-outros'] }] },
   ];
 
-  function notaDe(f, pesos) { var m = 0; ['evidencia', 'entrega', 'estabilidade', 'tolerancia'].forEach(function (c) { m += f[c] * pesos[c]; }); return Math.round((m - 1) / 4 * 100) / 10; }
+  // Nota do ingrediente (0 a 10): só eficácia, isto é, prova em pessoas e chegada à pele, com os pesos da régua (prova pesa o dobro).
+  // Estabilidade e tolerância não entram na nota: são cuidados, mostrados ao lado (régua, versão 3).
+  function notaDe(f, pesos) { var m = (f.evidencia * pesos.evidencia + f.entrega * pesos.entrega) / (pesos.evidencia + pesos.entrega); return Math.round((m - 1) / 4 * 100) / 10; }
+  // nota antiga, com os quatro critérios (régua versão 2); fica para comparação
+  function notaGeral(f, pesos) { var m = 0; ['evidencia', 'entrega', 'estabilidade', 'tolerancia'].forEach(function (c) { m += f[c] * pesos[c]; }); return Math.round((m - 1) / 4 * 100) / 10; }
 
   // Chance de o ingrediente estar na dose que funciona. k = posição (1 = primeiro), linha = posição da linha do 1% (−1 se não há),
   // dose = menor concentração (%) com benefício em estudo; null = não se sabe (conta pela metade).
@@ -52,12 +56,14 @@
   // em 2º lugar tem 10% na mediana, em 3º tem 5%, em 5º tem 2% e do 8º em diante cerca de 1%. Quem vem acima da linha do 1%
   // tem mediana a × k^(−b); quem vem abaixo tem mediana de 0,18%. A chance é a de uma curva log-normal em torno da mediana.
   // Testado em marcas que não entraram no ajuste, o erro (Brier) caiu de 0,13 para 0,10 em relação à conta anterior.
-  var DOSE = { a: 28, b: 1.45, s: .65, baixo: .18, sBaixo: 1.9 };
+  // Abaixo de 0,01% o rótulo não diz nada: um peptídeo estudado em partes por milhão pode estar na dose ou em traço, e a
+  // posição não separa os dois casos. Aí vale o mesmo que para dose desconhecida.
+  var DOSE = { a: 28, b: 1.45, s: .65, baixo: .18, sBaixo: 1.9, minimo: .01 };
   function Phi(z) { var t = 1 / (1 + .2316419 * Math.abs(z)), d = .3989423 * Math.exp(-z * z / 2), p = d * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; }
   function fatorDose(k, linha, dose, declarada) {
     var acima = linha < 0 ? k <= 13 : k < linha;
-    if (dose == null) return acima ? .5 : .3;
-    if (declarada) return Math.min(1, declarada / dose);
+    if (dose != null && declarada) return Math.min(1, declarada / dose);
+    if (dose == null || dose < DOSE.minimo) return acima ? .5 : .3;
     var med = acima ? Math.min(100 / k, DOSE.a * Math.pow(k, -DOSE.b)) : DOSE.baixo;
     return Phi((Math.log(med) - Math.log(dose)) / (acima ? DOSE.s : DOSE.sBaixo));
   }
@@ -130,6 +136,6 @@
     return r1(10 * (1 - resto));
   }
 
-  var api = { cria: cria, notaDe: notaDe, fatorDose: fatorDose, declaradaNoNome: declaradaNoNome, CATEGORIAS: CATEGORIAS, SEM_NOTA: SEM_NOTA, TETO1: TETO1 };
+  var api = { cria: cria, notaDe: notaDe, notaGeral: notaGeral, fatorDose: fatorDose, declaradaNoNome: declaradaNoNome, CATEGORIAS: CATEGORIAS, SEM_NOTA: SEM_NOTA, TETO1: TETO1 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.NotaFormula = api;
 })(typeof window !== 'undefined' ? window : this);
