@@ -11,7 +11,7 @@
   try { D = await fetch('rede.json').then(r => r.json()); }
   catch (e) { $('#figCount').textContent = 'não foi possível carregar os dados'; return; }
 
-  const NOS = D.nos.map((a, i) => ({ i, s: a[0], n: a[1], m: a[2], t: a[3], c: a[4], x: a[5], y: a[6], v: a[7], l: a[8], rep: a[9], fr: a[10], al: a[11], ik: a[12], mk: a[13] || 0, outros: a[14] || [], rf: a[15] || 0, fs: a[16] || 0, rs: a[17] || [], vc: a[18] || null, tx: a[19] ?? -1, ano: a[20] || 0, irm: a[21] || [], p100: a[22] || 0, pr: a[23] || 0, nh: a[24] ?? -1, nm: a[25] ?? -1, g: D.marcas[a[2]].g, q: a[8].length }));
+  const NOS = D.nos.map((a, i) => ({ i, s: a[0], n: a[1], m: a[2], t: a[3], c: a[4], x: a[5], y: a[6], v: a[7], l: a[8], rep: a[9], fr: a[10], al: a[11], ik: a[12], mk: a[13] || 0, outros: a[14] || [], rf: a[15] || 0, fs: a[16] || 0, rs: a[17] || [], vc: a[18] || null, tx: a[19] ?? -1, ano: a[20] || 0, irm: a[21] || [], p100: a[22] || 0, pr: a[23] || 0, nh: a[24] ?? -1, nm: a[25] ?? -1, na: a[26] ?? -1, ns: a[27] ?? -1, g: D.marcas[a[2]].g, q: a[8].length }));
   const ING = D.ing.map(a => ({ n: a[0], f: a[1], av: a[2], irr: a[3], com: a[4], df: a[5], s: a[6], rg: a[7] ?? -1, ex: a[8] || '' }));
   const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   // preços no Brasil (quando a análise os traz): ofertas por fórmula e preço típico de quem leva cada ingrediente
@@ -37,37 +37,60 @@
   // nome comum dos ingredientes mais frequentes
   const APELIDO = { 'water': 'água', 'glycerin': 'glicerina', 'butylene-glycol': 'butilenoglicol', 'pentylene-glycol': 'pentilenoglicol', 'propylene-glycol': 'propilenoglicol', 'propanediol': 'propanodiol', '1-2-hexanediol': 'hexanodiol', 'caprylyl-glycol': 'caprililglicol', 'niacinamide': 'niacinamida, vitamina B3', 'tocopherol': 'vitamina E', 'tocopheryl-acetate': 'vitamina E (acetato)', 'sodium-hyaluronate': 'ácido hialurônico (sal)', 'hyaluronic-acid': 'ácido hialurônico', 'panthenol': 'pantenol, pró-vitamina B5', 'dimethicone': 'silicone', 'cyclopentasiloxane': 'silicone volátil', 'parfum': 'fragrância', 'alcohol-denat': 'álcool', 'phenoxyethanol': 'fenoxietanol, conservante', 'ethylhexylglycerin': 'auxiliar de conservante', 'titanium-dioxide': 'dióxido de titânio', 'zinc-oxide': 'óxido de zinco', 'caprylic-capric-triglyceride': 'óleo leve derivado de coco', 'cetearyl-alcohol': 'álcool graxo, não resseca', 'cetyl-alcohol': 'álcool graxo, não resseca', 'petrolatum': 'vaselina', 'paraffinum-liquidum': 'óleo mineral', 'squalane': 'esqualano', 'butyrospermum-parkii-butter': 'manteiga de karité', 'salicylic-acid': 'ácido salicílico', 'glycolic-acid': 'ácido glicólico', 'lactic-acid': 'ácido lático', 'citric-acid': 'ácido cítrico', 'ascorbic-acid': 'vitamina C pura', 'retinol': 'retinol, vitamina A', 'urea': 'ureia', 'allantoin': 'alantoína', 'xanthan-gum': 'goma xantana', 'carbomer': 'espessante', 'sodium-hydroxide': 'soda, ajusta a acidez', 'disodium-edta': 'EDTA', 'sodium-chloride': 'sal de cozinha', 'cholesterol': 'colesterol', 'ceramide-np': 'ceramida', 'ceramide-ap': 'ceramida', 'ceramide-eop': 'ceramida', 'butyl-methoxydibenzoylmethane': 'avobenzona, filtro solar', 'homosalate': 'homosalato, filtro solar', 'octocrylene': 'octocrileno, filtro solar', 'ethylhexyl-salicylate': 'octisalato, filtro solar', 'benzophenone-3': 'oxibenzona, filtro solar', 'bis-ethylhexyloxyphenol-methoxyphenyl-triazine': 'Tinosorb S, filtro solar', 'cocamidopropyl-betaine': 'tensoativo suave', 'sodium-laureth-sulfate': 'lauril éter sulfato', 'kaolin': 'argila branca', 'limonene': 'componente de perfume', 'linalool': 'componente de perfume', 'centella-asiatica-extract': 'centela asiática', 'madecassoside': 'ativo da centela', 'adenosine': 'adenosina', 'betaine': 'betaína', 'bht': 'antioxidante da fórmula', 'sodium-benzoate': 'conservante', 'potassium-sorbate': 'conservante', 'glyceryl-stearate': 'emulsionante', 'stearic-acid': 'ácido graxo', 'helianthus-annuus-seed-oil': 'óleo de girassol', 'mannitol': 'manitol, um açúcar', 'xylitol': 'xilitol, um açúcar', 'arginine': 'arginina, um aminoácido' };
   // notas por família (régua de quatro critérios, de 1 a 5)
-  const NOTA = new Map((D.ingNota || []).map(([i, f, k]) => [i, [f, k]]));
+  // um ingrediente pode ter nota em mais de uma família (a niacinamida em manchas, em acne e em antissinais)
+  const NOTA = new Map(); (D.ingNota || []).forEach(([i, f, k]) => { if (!NOTA.has(i)) NOTA.set(i, []); NOTA.get(i).push([f, k]); });
   const CRIT = [['e', 'Provas em pessoas'], ['p', 'Chega aonde age'], ['s', 'Aguenta na fórmula'], ['t', 'Tolerância']];
   const pontos = v => '<span class="pts" aria-label="' + v + ' de 5">' + [1, 2, 3, 4, 5].map(k => `<i${k <= v ? ' class="on"' : ''}></i>`).join('') + '</span>';
-  function blocoNota(g) { const r = NOTA.get(g); if (!r) return ''; const F = D.notas[r[0]], f = F.formas[r[1]];
-    let h = `<h4>Nota na família “${esc(F.familia)}”</h4><div class="notaG"><b>${fmt(f.nota, 1)}</b><span>de 10 · ${esc(f.nome)}</span></div>`;
-    h += '<div class="crit">' + CRIT.map(([c, t]) => `<div><span>${t}</span>${pontos(f[c])}</div>`).join('') + '</div>';
-    if (f.pros.length) h += '<p class="pc"><strong>A favor</strong></p><ul class="pcl">' + f.pros.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
-    if (f.contras.length) h += '<p class="pc"><strong>Contra</strong></p><ul class="pcl">' + f.contras.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
-    if (f.custo) h += `<p class="dica">Custo: ${esc(f.custo)}</p>`;
-    if (f.patente) h += `<p class="dica">Patente: ${esc(f.patente)}</p>`;
-    if (F.limite) h += `<p class="selo">${esc(F.limite)}</p>`;
-    const alt = F.formas.map((x, k) => [x, k]).filter(([x, k]) => k !== r[1] && x.ing.length).sort((a, b) => b[0].nota - a[0].nota);
-    if (alt.length) h += '<h4>Alternativas da mesma família</h4><div class="viz">' + alt.map(([x]) => `<button type="button" data-g="${x.ing[0]}"><span><small>${fmt(x.n)} fórmulas</small><span>${esc(x.nome)}</span></span><b>${fmt(x.nota, 1)}</b></button>`).join('') + '</div>';
-    h += `<p class="dica">A nota vale para o ingrediente, não para o produto: no frasco, tudo depende da dose. ${f.fontes.length ? 'Fontes: ' + f.fontes.map((u, k) => `<a href="${esc(u)}" target="_blank" rel="noopener">${k + 1}</a>`).join(', ') + '.' : ''}</p>`;
-    return h; }
-  // nota da fórmula por categoria (hidratar, manchas): a conta é a de nota.js, a mesma que gerou os números do mapa
+  const juntaE = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1];
+  const usoFam = id => MOTOR ? MOTOR.categorias.filter(C => C.pilares.some(P => P.familias.includes(id))).map(C => C.nome.toLowerCase()) : [];
+  // linha de nota que abre o detalhe: nome, número, barra e uma frase; serve ao produto e ao ingrediente
+  const linhaNota = (grupo, nome, nota, frase, abrir, aberto) => `<details class="nf" name="${grupo}"${aberto ? ' open' : ''}><summary><span class="nfN">${nome}</span><b>${fmt(nota, 1)}</b><i class="nfB" style="--w:${Math.round(nota * 10)}%"></i><small data-a="${abrir}">${frase}</small></summary><div class="nfD">`;
+  function blocoNota(g) { const rs = (NOTA.get(g) || []).slice().sort((a, b) => D.notas[b[0]].formas[b[1]].nota - D.notas[a[0]].formas[a[1]].nota); if (!rs.length) return '';
+    let h = `<h4>Nota do ingrediente${rs.length > 1 ? ', por uso' : ''}</h4>` + (rs.length > 1 ? '<p class="dica">O mesmo ingrediente recebe uma nota para cada uso, porque os estudos de um uso não valem para o outro.</p>' : '') + '<div class="nfs">';
+    rs.forEach(r => { const F = D.notas[r[0]], f = F.formas[r[1]], uso = usoFam(F.id);
+      h += linhaNota('nfi', uso.length ? 'Para ' + esc(juntaE(uso)) : esc(F.familia), f.nota, `${esc(F.familia)} · ${esc(f.nome)}`, 'ver detalhes', rs.length === 1);
+      h += '<div class="crit">' + CRIT.map(([c, t]) => `<div><span>${t}</span>${pontos(f[c])}</div>`).join('') + '</div>';
+      if (f.pros.length) h += '<p class="pc"><strong>A favor</strong></p><ul class="pcl">' + f.pros.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
+      if (f.contras.length) h += '<p class="pc"><strong>Contra</strong></p><ul class="pcl">' + f.contras.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
+      if (f.custo) h += `<p class="dica">Custo: ${esc(f.custo)}</p>`;
+      if (f.patente) h += `<p class="dica">Patente: ${esc(f.patente)}</p>`;
+      if (F.limite) h += `<p class="selo">${esc(F.limite)}</p>`;
+      const alt = F.formas.map((x, k) => [x, k]).filter(([x, k]) => k !== r[1] && x.ing.length).sort((a, b) => b[0].nota - a[0].nota);
+      if (alt.length) h += '<p class="pc"><strong>Alternativas da mesma família</strong></p><div class="viz">' + alt.map(([x]) => `<button type="button" data-g="${x.ing[0]}"><span><small>${fmt(x.n)} fórmulas</small><span>${esc(x.nome)}</span></span><b>${fmt(x.nota, 1)}</b></button>`).join('') + '</div>';
+      if (f.fontes.length) h += `<p class="dica">Fontes: ${f.fontes.map((u, k) => `<a href="${esc(u)}" target="_blank" rel="noopener">${k + 1}</a>`).join(', ')}.</p>`;
+      h += '</div></details>'; });
+    return h + '</div><p class="dica">A nota vale para o ingrediente, não para o produto: no frasco, tudo depende da dose.</p>'; }
+  // nota da fórmula por categoria: a conta é a de nota.js, a mesma que gerou os números do mapa
   const NF = window.NotaFormula, MOTOR = NF && D.notas ? NF.cria(D.notas) : null, CONC = new Map(D.concDecl || []);
   // a frase ao lado da nota situa a fórmula no catálogo (faixas calculadas na análise), sem prometer resultado
   const FAIXA = new Map((D.resumoNotas || []).map(r => [r.id, r]));
   const FRASE = (cat, v) => { const q = FAIXA.get(cat); if (!q) return ''; return v >= q.q90 ? 'entre as 10% mais altas do catálogo' : v >= q.q75 ? 'no quarto de cima do catálogo' : v >= q.q50 ? 'na metade de cima do catálogo' : v >= q.q25 ? 'na metade de baixo do catálogo' : 'entre as mais baixas do catálogo'; };
-  const PARA = { hidratar: 'hidratar', manchas: 'manchas' };
   function notasDe(n) { return MOTOR ? MOTOR.avalia(n.l.map(g => ING[g].s), CONC.get(n.i) || {}, n.n, D.tipos[n.t]) : null; }
-  function blocoNotas(n) { const r = notasDe(n); if (!r) return ''; let h = '';
-    NF.CATEGORIAS.forEach(C => { const c = r[C.id]; if (c.nota == null) return;
-      h += `<h4>Nota da fórmula para ${PARA[C.id]}</h4><div class="notaG"><b>${fmt(c.nota, 1)}</b><span>de 10 · ${FRASE(C.id, c.nota)}</span></div>`;
-      C.pilares.forEach(P => { const p = c.pilares[P.id], det = p.det.slice().sort((a, b) => D.notas[b.fam].formas[b.forma].nota * b.fator - D.notas[a.fam].formas[a.forma].nota * a.fator), ver = det.filter(d => d.fator > 0).slice(0, 5), resto = det.length - ver.length;
-        h += `<div class="pil"><span>${esc(P.nome)}</span><b>${p.det.length ? fmt(p.nota, 1) : '–'}</b></div>`;
-        if (ver.length) h += '<div class="lista">' + ver.map(d => { const f = D.notas[d.fam].formas[d.forma]; return `<button type="button" class="li" data-g="${n.l[d.pos - 1]}" style="--wn:${(d.fator / 100).toFixed(2)}"><span class="p">${d.pos}</span><span class="nm">${esc(f.nome)} <small class="ap">nota ${fmt(f.nota, 1)}</small></span><span class="fn">${d.declarada ? fmt(d.declarada, d.declarada % 1 ? 1 : 0) + '% declarados' : d.fator >= 70 ? 'dose provável' : 'dose incerta'}</span></button>`; }).join('') + '</div>';
-        h += `<p class="dica pilD">${!p.det.length ? 'Nenhum ingrediente com nota faz esse papel aqui.' : !ver.length ? `${resto === 1 ? 'O ingrediente com nota deste papel não conta' : 'Os ' + resto + ' ingredientes com nota deste papel não contam'} aqui: dose provável baixa demais, ou ainda sem prova em pessoas.` : resto > 0 ? `Mais ${resto} não ${resto === 1 ? 'conta' : 'contam'}: dose provável baixa demais, ou ainda sem prova em pessoas.` : ''}</p>`; }); });
-    if (!h) return '';
-    return h + '<p class="selo">Rascunho. A nota olha só a lista de ingredientes: junta a nota de cada um (tirada de estudos em pessoas) com a chance de ele estar na dose que funciona, estimada pela posição no rótulo. Não mede textura, nem como o produto se sai na sua pele, e ainda não foi revista por dermatologista ou formulador.</p>'; }
+  // como os grupos viram a nota da categoria, em uma frase com os números do próprio produto
+  function comoJunta(C, c) { const ps = c.pilares;
+    if (C.id === 'hidratar') { const base = (ps.umectar.nota + ps.selar.nota) / 2, extra = Math.round((c.nota - base) * 10) / 10;
+      return `É a média de puxar água (${fmt(ps.umectar.nota, 1)}) e segurar a água (${fmt(ps.selar.nota, 1)})${extra >= .1 ? `, mais ${fmt(extra, 1)} por repor a barreira` : ''}.`; }
+    return C.pilares.filter(P => ps[P.id].nota > 0).length > 1 ? 'Os grupos somam: o maior conta inteiro, e cada outro soma só sobre o que falta para 10.' : ''; }
+  function blocoNotas(n) { const r = notasDe(n); if (!r) return ''; const com = MOTOR.categorias.filter(C => r[C.id].nota != null), sem = MOTOR.categorias.filter(C => r[C.id].nota == null); if (!com.length) return '';
+    const nomes = l => esc(juntaE(l.map(d => D.notas[d.fam].formas[d.forma].nome)));
+    let h = '<h4>Notas da fórmula <span class="rasc">rascunho</span></h4><div class="nfs">';
+    com.forEach(C => { const c = r[C.id], junta = comoJunta(C, c), vazios = [];
+      h += linhaNota('nfp', esc(C.nome), c.nota, FRASE(C.id, c.nota), 'ver por quê', false) + (junta ? `<p class="nfC">${junta}</p>` : '');
+      C.pilares.forEach(P => { const p = c.pilares[P.id]; if (!p.det.length) { vazios.push(P.nome.toLowerCase()); return; }
+        const conta = p.det.filter(d => d.soma >= .1), ver = conta.slice(0, 5), mais = conta.slice(5), baixa = p.det.filter(d => d.soma < .1 && !d.semProva), semP = p.det.filter(d => d.semProva);
+        h += `<div class="pl"><div class="plH"><span>${esc(P.nome)}</span><b>${fmt(p.nota, 1)}</b></div>`;
+        ver.forEach(d => { const f = D.notas[d.fam].formas[d.forma];
+          h += `<button type="button" class="in" data-g="${n.l[d.pos - 1]}"><span class="inN">${esc(f.nome)}</span><span class="inS">+${fmt(d.soma, 1)}</span><span class="inM">${d.pos}º da lista · nota ${fmt(f.nota, 1)} · ${d.declarada ? fmt(d.declarada, d.declarada % 1 ? 1 : 0) + '% declarados' + (d.fator < 100 ? ', abaixo da dose dos estudos' : '') : d.fator + '% de chance de estar na dose'}</span></button>`; });
+        if (mais.length) h += `<p class="plR">Outros ${mais.length} somam +${fmt(mais.reduce((s, d) => s + d.soma, 0), 1)}.</p>`;
+        if (baixa.length) h += `<p class="plR">Dose provável baixa demais para contar: ${nomes(baixa)}.</p>`;
+        if (semP.length) h += `<p class="plR">Ainda sem prova em pessoas: ${nomes(semP)}.</p>`;
+        h += '</div>'; });
+      if (vazios.length) h += `<p class="plR plV">Sem ingrediente com nota: ${esc(juntaE(vazios))}.</p>`;
+      if (C.id === 'antissinais' && D.tipos[n.t] === 'Protetor solar') h += '<p class="plR plV">Este é um protetor solar. O filtro é o antissinais mais comprovado que existe, e não entra nesta nota.</p>';
+      h += '</div></details>'; });
+    h += '</div>';
+    if (sem.length) h += `<p class="dica">Sem ingrediente com nota para ${esc(juntaE(sem.map(C => C.nome.toLowerCase())))}.</p>`;
+    return h + '<p class="selo">Como ler: cada ingrediente soma a nota dele (tirada de estudos em pessoas) vezes a chance de estar na dose que funciona, estimada pela posição no rótulo. A nota olha só a lista de ingredientes. Não mede textura nem como o produto se sai na sua pele, e ainda não foi revista por dermatologista ou formulador.</p>'; }
   const apelido = g => APELIDO[ING[g].s] || '';
   const ap = g => apelido(g) ? ` <small class="ap">${esc(apelido(g))}</small>` : '';
   const palavra = v => v >= .9 ? 'quase idênticas' : v >= .7 ? 'muito parecidas' : v >= .45 ? 'parecidas em parte' : v >= .2 ? 'pouco em comum' : 'quase nada em comum';
@@ -323,7 +346,7 @@
 
   // ------------------------------------------------------------------ explorador
   const lente = $('#lente'); let lenteIng = -1;
-  lente.innerHTML = '<option value="">Regiões (padrão)</option>' + `<optgroup label="Grupo">${D.grupos.map((g, i) => `<option value="g${i}">${esc(g.nome)}</option>`).join('')}</optgroup>` + `<optgroup label="Marca">${D.marcas.map((m, i) => [m.nome, i]).sort((a, b) => a[0].localeCompare(b[0])).map(([n, i]) => `<option value="m${i}">${esc(n)}</option>`).join('')}</optgroup>` + `<optgroup label="De onde é a lista (padrão do rótulo)"><option value="k1">Padrão dos EUA</option><option value="k2">Padrão da Europa e do Brasil</option><option value="k3">Rótulo internacional</option><option value="k0">Origem sem pista</option></optgroup>` + (MOTOR ? `<optgroup label="Nota da fórmula (rascunho)"><option value="nh7">Hidratar: nota 7 ou mais</option><option value="nh-3">Hidratar: nota abaixo de 3</option><option value="nm7">Manchas: nota 7 ou mais</option><option value="nm-2">Manchas: tem clareador, mas nota abaixo de 2</option></optgroup>` : '') + (D.precos ? `<optgroup label="Preço"><option value="p1">Com preço no Brasil (${esc(D.precos.loja)})</option></optgroup>` : '') + `<optgroup label="Regulação"><option value="r1">Com ingrediente proibido na UE</option><option value="r2">Com ingrediente proibido no Brasil</option><option value="r4">Com silicone cíclico (sai da UE em 2027)</option><option value="s2">Protetor com filtro fora da lista dos EUA</option><option value="s1">Protetor só com filtros aceitos nos EUA</option></optgroup>` + `<optgroup label="Textura">${(D.texturas || []).map((t, i) => `<option value="x${i}">${esc(t.nome)}</option>`).join('')}</optgroup>` + `<optgroup label="Tipo de produto">${D.tipos.map((t, i) => `<option value="t${i}">${esc(t)}</option>`).join('')}</optgroup>`;
+  lente.innerHTML = '<option value="">Regiões (padrão)</option>' + `<optgroup label="Grupo">${D.grupos.map((g, i) => `<option value="g${i}">${esc(g.nome)}</option>`).join('')}</optgroup>` + `<optgroup label="Marca">${D.marcas.map((m, i) => [m.nome, i]).sort((a, b) => a[0].localeCompare(b[0])).map(([n, i]) => `<option value="m${i}">${esc(n)}</option>`).join('')}</optgroup>` + `<optgroup label="De onde é a lista (padrão do rótulo)"><option value="k1">Padrão dos EUA</option><option value="k2">Padrão da Europa e do Brasil</option><option value="k3">Rótulo internacional</option><option value="k0">Origem sem pista</option></optgroup>` + (MOTOR ? `<optgroup label="Nota da fórmula (rascunho)"><option value="nh7">Hidratar: nota 7 ou mais</option><option value="nh-3">Hidratar: nota abaixo de 3</option><option value="nm7">Manchas: nota 7 ou mais</option><option value="nm-2">Manchas: tem clareador, mas nota abaixo de 2</option>${FAIXA.has('acne') ? '<option value="na7">Acne: nota 7 ou mais</option><option value="na-2">Acne: tem ativo, mas nota abaixo de 2</option>' : ''}${FAIXA.has('antissinais') ? '<option value="ns7">Antissinais: nota 7 ou mais</option><option value="ns-2">Antissinais: tem ativo, mas nota abaixo de 2</option>' : ''}</optgroup>` : '') + (D.precos ? `<optgroup label="Preço"><option value="p1">Com preço no Brasil (${esc(D.precos.loja)})</option></optgroup>` : '') + `<optgroup label="Regulação"><option value="r1">Com ingrediente proibido na UE</option><option value="r2">Com ingrediente proibido no Brasil</option><option value="r4">Com silicone cíclico (sai da UE em 2027)</option><option value="s2">Protetor com filtro fora da lista dos EUA</option><option value="s1">Protetor só com filtros aceitos nos EUA</option></optgroup>` + `<optgroup label="Textura">${(D.texturas || []).map((t, i) => `<option value="x${i}">${esc(t.nome)}</option>`).join('')}</optgroup>` + `<optgroup label="Tipo de produto">${D.tipos.map((t, i) => `<option value="t${i}">${esc(t)}</option>`).join('')}</optgroup>`;
   $('#ingLista').innerHTML = ING.map((g, i) => [g, i]).filter(([g]) => g.df >= 15 && g.s).sort((a, b) => b[0].df - a[0].df).slice(0, 700).map(([g]) => `<option value="${esc(g.n)}">`).join('');
   const LEG_LIG = '<span class="leg-lig"><i></i>linha mais forte = receitas mais parecidas</span>';
   const mapa2 = new Mapa($('#cv2'), { interativo: true, onPick: i => escolhe(i), onRegiao: k => abre('r', k) });
@@ -334,7 +357,7 @@
     else if (v[0] === 'g') destaca(n => n.g === +v.slice(1), D.grupos[+v.slice(1)].nome, 2);
     else if (v[0] === 'm') destaca(n => n.m === +v.slice(1), D.marcas[+v.slice(1)].nome, 2);
     else if (v[0] === 'p') destaca(n => n.pr === 1, 'Com preço no Brasil', 2);
-    else if (v[0] === 'n') { const campo = v[1] === 'h' ? 'nh' : 'nm', lim = +v.slice(2); destaca(n => n[campo] >= 0 && (lim < 0 ? n[campo] < -lim : n[campo] >= lim), lente.selectedOptions[0].textContent, 2); }
+    else if (v[0] === 'n') { const campo = { h: 'nh', m: 'nm', a: 'na', s: 'ns' }[v[1]], lim = +v.slice(2); destaca(n => n[campo] >= 0 && (lim < 0 ? n[campo] < -lim : n[campo] >= lim), lente.selectedOptions[0].textContent, 2); }
     else if (v[0] === 'r') destaca(n => n.rf & +v.slice(1), lente.selectedOptions[0].textContent, 2);
     else if (v[0] === 's') destaca(n => n.fs === +v.slice(1), lente.selectedOptions[0].textContent, 2);
     else if (v[0] === 'x') destaca(n => n.tx === +v.slice(1), 'Textura: ' + D.texturas[+v.slice(1)].nome, 2);
