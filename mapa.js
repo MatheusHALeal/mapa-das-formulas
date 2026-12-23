@@ -77,6 +77,15 @@
     if (C.id === 'hidratar') { const base = (ps.umectar.nota + ps.selar.nota) / 2, extra = Math.round((c.nota - base) * 10) / 10;
       return `É a média de puxar água (${fmt(ps.umectar.nota, 1)}) e segurar a água (${fmt(ps.selar.nota, 1)})${extra >= .1 ? `, mais ${fmt(extra, 1)} por repor a barreira` : ''}.`; }
     return C.pilares.filter(P => ps[P.id].nota > 0).length > 1 ? 'Os grupos somam: o maior conta inteiro, e cada outro soma só sobre o que falta para 10.' : ''; }
+  // por que a chance de dose é a que é: o marco que limita o ingrediente (só quando ele pesa na conta)
+  const NOME_SLUG = new Map(ING.map(I => [I.s, I.n])); (D.notas || []).forEach(F => F.formas.forEach(f => f.slugs.forEach(s => NOME_SLUG.set(s, f.nome.split(' (')[0].toLowerCase()))));
+  const nomeIng = s => esc(NOME_SLUG.get(s) || s), pc = v => fmt(v, v % 1 ? 1 : 0) + '%';
+  function motivoDose(d) { if (d.declarada || d.semProva) return '';
+    if (d.abaixo) return `Vem depois de ${nomeIng(d.abaixo)}: daí para baixo, quase tudo tem menos de 1%.`;
+    const med = NF.DOSE.a * Math.pow(d.pos, -NF.DOSE.b), l = [];
+    if (d.teto && d.teto <= med * 2 && d.teto < 100 / d.pos) l.push(`vem depois de ${nomeIng(d.tetoPor)}, então não passa de ${pc(d.teto)}`);
+    if (d.piso) l.push(`vem antes de ${nomeIng(d.pisoPor)}, então tem pelo menos ${pc(d.piso)}`);
+    const s = l.join('; '); return s ? s[0].toUpperCase() + s.slice(1) + '.' : ''; }
   const REMEDIO = { adapalene: 'adapaleno', tretinoin: 'tretinoína', hydroquinone: 'hidroquinona', clindamycin: 'clindamicina', 'clindamycin-phosphate': 'clindamicina' };
   function blocoNotas(n) { const r = notasDe(n); if (!r) return ''; const com = MOTOR.categorias.filter(C => r[C.id].nota >= 1), quase = MOTOR.categorias.filter(C => r[C.id].nota != null && r[C.id].nota < 1), sem = MOTOR.categorias.filter(C => r[C.id].nota == null); if (!com.length && !quase.length && !n.l.some(g => REMEDIO[ING[g].s])) return '';
     const nomes = l => esc(juntaE(l.map(d => D.notas[d.fam].formas[d.forma].nome)));
@@ -84,11 +93,12 @@
     com.forEach(C => { const c = r[C.id], junta = comoJunta(C, c), vazios = [];
       h += linhaNota('nfp', esc(C.nome), c.nota, FRASE(C.id, c.nota), 'ver por quê', false) + (junta ? `<p class="nfC">${junta}</p>` : '');
       C.pilares.forEach(P => { const p = c.pilares[P.id]; if (!p.det.length) { vazios.push(P.curto); return; }
-        const conta = p.det.filter(d => d.soma >= .1), ver = conta.slice(0, 5), mais = conta.slice(5), baixa = p.det.filter(d => d.soma < .1 && !d.semProva), semP = p.det.filter(d => d.semProva);
+        const conta = p.det.filter(d => d.soma >= .1), ver = conta.slice(0, 5), mais = conta.slice(5), baixa = p.det.filter(d => d.soma < .1 && !d.semProva && d.fator < 30), cheio = p.det.filter(d => d.soma < .1 && !d.semProva && d.fator >= 30), semP = p.det.filter(d => d.semProva);
         h += `<div class="pl"><div class="plH"><span>${esc(P.nome)}</span><b>${fmt(p.nota, 1)}</b></div>`;
         ver.forEach(d => { const f = D.notas[d.fam].formas[d.forma];
-          h += `<button type="button" class="in" data-g="${n.l[d.pos - 1]}"><span class="inN">${esc(f.nome)}</span><span class="inS">+${fmt(d.soma, 1)}</span><span class="inM">${d.pos}º da lista · nota ${fmt(f.nota, 1)} · ${d.declarada ? fmt(d.declarada, d.declarada % 1 ? 1 : 0) + '% declarados' + (d.fator < 100 ? ', abaixo da dose dos estudos' : '') : d.fator + '% de chance de estar na dose'}</span>${cuidados(f).length ? `<span class="inM inC">Cuidado: ${cuidados(f).join(' · ')}</span>` : ''}</button>`; });
+          h += `<button type="button" class="in" data-g="${n.l[d.pos - 1]}"><span class="inN">${esc(f.nome)}</span><span class="inS">+${fmt(d.soma, 1)}</span><span class="inM">${d.pos}º da lista · nota ${fmt(f.nota, 1)} · ${d.declarada ? fmt(d.declarada, d.declarada % 1 ? 1 : 0) + '% declarados' + (d.fator < 100 ? ', abaixo da dose dos estudos' : '') : d.fator + '% de chance de estar na dose'}</span>${motivoDose(d) ? `<span class="inM">${motivoDose(d)}</span>` : ''}${cuidados(f).length ? `<span class="inM inC">Cuidado: ${cuidados(f).join(' · ')}</span>` : ''}</button>`; });
         if (mais.length) h += `<p class="plR">Outros ${mais.length} somam +${fmt(mais.reduce((s, d) => s + d.soma, 0), 1)}.</p>`;
+        if (cheio.length) h += `<p class="plR">Também ${cheio.length === 1 ? 'está' : 'estão'} em dose que conta, mas o grupo já chegou ao teto da nota: ${nomes(cheio)}.</p>`;
         if (baixa.length) h += `<p class="plR">Dose provável baixa demais para contar: ${nomes(baixa)}.</p>`;
         if (semP.length) h += `<p class="plR">Ainda sem prova em pessoas: ${nomes(semP)}.</p>`;
         h += '</div>'; });
@@ -100,7 +110,7 @@
     const rem = n.l.map(g => ING[g].s).filter(s => REMEDIO[s]); if (rem.length) h += `<p class="dica">Contém ${esc(juntaE(rem.map(s => REMEDIO[s])))}, que é remédio: as notas daqui só cobrem ingredientes cosméticos.</p>`;
     if (quase.length) h += `<p class="dica">Nota abaixo de 1 para ${esc(juntaE(quase.map(C => C.nome.toLowerCase())))}: há ingrediente com nota, mas em dose que quase não conta.</p>`;
     if (sem.length) h += `<p class="dica">Sem ingrediente com nota para ${esc(juntaE(sem.map(C => C.nome.toLowerCase())))}.</p>`;
-    return h + '<p class="selo">Como ler: cada ingrediente soma a nota dele (quanto há de prova em pessoas e se ele chega aonde age) vezes a chance de estar na dose que funciona, estimada pela posição no rótulo. Ser instável ou irritar não baixa a nota: aparece como cuidado ao lado do ingrediente. A nota olha só a lista de ingredientes. Não mede textura nem como o produto se sai na sua pele, e ainda não foi revista por dermatologista ou formulador.</p>'; }
+    return h + '<p class="selo">Como ler: cada ingrediente soma a nota dele (quanto há de prova em pessoas e se ele chega aonde age) vezes a chance de estar na dose que funciona. Essa chance vem da posição no rótulo e dos marcos da lista: porcentagens declaradas, tetos legais e os ingredientes que nunca passam de 1%. Ser instável ou irritar não baixa a nota: aparece como cuidado ao lado do ingrediente. A nota olha só a lista de ingredientes. Não mede textura nem como o produto se sai na sua pele, e ainda não foi revista por dermatologista ou formulador.</p>'; }
   const apelido = g => APELIDO[ING[g].s] || '';
   const ap = g => apelido(g) ? ` <small class="ap">${esc(apelido(g))}</small>` : '';
   const palavra = v => v >= .9 ? 'quase idênticas' : v >= .7 ? 'muito parecidas' : v >= .45 ? 'parecidas em parte' : v >= .2 ? 'pouco em comum' : 'quase nada em comum';
@@ -388,8 +398,8 @@
   NOS.forEach(n => { let t = 0; for (let k = 0; k < n.q; k++) t += peso(k); n.sp = t; });
   let INV = null; const inv = () => { if (!INV) { INV = ING.map(() => []); for (const n of NOS) n.l.forEach((g, k) => INV[g].push([n.i, k])); } return INV; };
   // linha do 1%: o primeiro ingrediente que, por lei ou na prática, não passa de 1% da fórmula
-  const TETO = new Set(['phenoxyethanol', 'chlorphenesin', 'methylparaben', 'propylparaben', 'ethylparaben', 'benzyl-alcohol', 'dehydroacetic-acid', 'potassium-sorbate', 'sodium-benzoate', 'bht', 'disodium-edta', 'tetrasodium-edta', 'xanthan-gum', 'carbomer', 'parfum', 'ethylhexylglycerin', 'sodium-hyaluronate', 'tocopherol', 'sodium-hydroxide', 'citric-acid'].map(x => ingSlug.get(x)).filter(x => x != null));
-  NOS.forEach(n => { n.l1 = n.l.findIndex(g => TETO.has(g)); });
+  // (a lista dos marcos mora em nota.js, a mesma que a conta da nota usa)
+  NOS.forEach(n => { n.l1 = window.NotaFormula ? n.l.findIndex(g => window.NotaFormula.eMarco1(ING[g].s)) : -1; });
   // De onde é a lista. A fonte não informa o país da compra: a pista é o padrão de escrita do rótulo, lido junto com o país da marca.
   function pCorF() { if (pCorF.v == null) { const l = NOS.filter(n => D.grupos[n.g].nome === 'Coreanas'); pCorF.v = l.length ? Math.round(100 * l.filter(n => n.mk === 1).length / l.length) : 0; } return pCorF.v; }
   function origem(n) { const g = D.grupos[n.g].nome, cor = g === 'Coreanas', br = g === 'Brasileiras';

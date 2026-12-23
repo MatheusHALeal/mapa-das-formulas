@@ -9,9 +9,39 @@
 //    nota = 10 × (1 − produto de (1 − nota_i/10 × fator_i)).
 // 3. A nota da categoria junta os pilares (ver CATEGORIAS).
 (function (raiz) {
-  // quem marca a linha do 1%: ingredientes que, por função ou por limite legal, quase nunca passam de 1% da fórmula
-  var TETO1 = ['phenoxyethanol', 'chlorphenesin', 'methylparaben', 'propylparaben', 'ethylparaben', 'benzyl-alcohol', 'dehydroacetic-acid', 'potassium-sorbate', 'sodium-benzoate', 'bht', 'disodium-edta', 'tetrasodium-edta', 'xanthan-gum', 'carbomer', 'parfum', 'ethylhexylglycerin', 'sodium-hyaluronate', 'tocopherol', 'sodium-hydroxide', 'citric-acid'];
-  var ACIDOS = { 'glycolic-acid': 1, 'lactic-acid': 1, 'mandelic-acid': 1, 'salicylic-acid': 1, 'ascorbic-acid': 1, 'azelaic-acid': 1, 'gluconolactone': 1, 'lactobionic-acid': 1 }, BASES = { 'sodium-hydroxide': 1, 'potassium-hydroxide': 1 };
+  // MARCOS DE DOSE: ingredientes que dizem algo sobre a quantidade dos vizinhos na lista (explora_marcos.js e
+  // explora_marcos_valida.js). A lista vem em ordem decrescente até 1%; abaixo de 1% a ordem é livre. Três tipos de marco:
+  // 1. Marcos do 1%: ingredientes que, por lei ou por função, quase nunca passam de 1%. Quem vem depois do primeiro deles
+  //    tem menos de 1%. Nos rótulos com porcentagem declarada, 2 de 129 ingredientes abaixo dessa linha passavam de 1%.
+  //    Saíram da lista antiga o hialuronato, a soda e o ácido cítrico: depois deles 16% a 30% dos declarados passam de 1%.
+  var MARCO1 = ['phenoxyethanol', 'chlorphenesin', 'methylparaben', 'propylparaben', 'ethylparaben', 'butylparaben', 'benzyl-alcohol', 'dehydroacetic-acid', 'sodium-dehydroacetate', 'potassium-sorbate', 'sorbic-acid', 'sodium-benzoate', 'benzoic-acid', 'caprylhydroxamic-acid', 'o-cymen-5-ol', 'bht',
+    'disodium-edta', 'tetrasodium-edta', 'trisodium-ethylenediamine-disuccinate', 'sodium-phytate', 'tetrasodium-glutamate-diacetate', 'xanthan-gum', 'carbomer', 'acrylates-c10-30-alkyl-acrylate-crosspolymer', 'parfum', 'fragrance', 'ethylhexylglycerin', 'caprylyl-glycol',
+    'tocopherol', 'tocopheryl-acetate', 'allantoin', 'tromethamine', 'hydrogenated-lecithin', 'bisabolol', 'stearic-acid', 'polysorbate-20', 'adenosine', 'dipotassium-glycyrrhizate', 'limonene', 'linalool'];
+  var MARCO1_RX = /peptide-\d|oligopeptide|polypeptide|^ci-\d/;   // peptídeos entram em partes por milhão; corantes, em frações de 1%
+  var m1 = {}; MARCO1.forEach(function (s) { m1[s] = 1; });
+  function eMarco1(s) { return !!m1[s] || MARCO1_RX.test(s); }
+  // 2. Tetos legais: o máximo permitido para o próprio ingrediente (o maior entre União Europeia e Estados Unidos).
+  //    Quem vem depois dele na lista não passa disso.
+  var TETO_LEGAL = { 'salicylic-acid': 2, 'butyl-methoxydibenzoylmethane': 5, 'ethylhexyl-salicylate': 5, 'octocrylene': 10, 'homosalate': 15, 'ethylhexyl-methoxycinnamate': 10, 'benzophenone-3': 6, 'titanium-dioxide': 25, 'zinc-oxide': 25,
+    'bis-ethylhexyloxyphenol-methoxyphenyl-triazine': 10, 'methylene-bis-benzotriazolyl-tetramethylbutylphenol': 10, 'diethylamino-hydroxybenzoyl-hexyl-benzoate': 10, 'ethylhexyl-triazone': 5, 'phenylbenzimidazole-sulfonic-acid': 8, 'diethylhexyl-butamido-triazone': 10,
+    'drometrizole-trisiloxane': 15, 'terephthalylidene-dicamphor-sulfonic-acid': 10, 'tris-biphenyl-triazine': 10, 'polysilicone-15': 10 };
+  // 3. Vizinhos com porcentagem declarada (no rótulo ou no nome): quem vem depois não passa dela, quem vem antes não fica abaixo.
+  //    É o marco que mais ajuda. Testado em marcas fora do ajuste, o erro da estimativa (Brier) caiu de 0,087 para 0,067 com
+  //    os três marcos juntos. "Tetos típicos" tirados dos dados (depois da glicerina, até 5%) pioraram a previsão e ficaram de fora.
+  // dec: { slug: % declarada }. Devolve, por posição, o teto e o piso que os marcos impõem, e a linha do 1%.
+  function marcos(slugs, dec) {
+    var n = slugs.length, agua = slugs.indexOf('water'), ini = -1, i, v, s;
+    var cabe = function (i, v) { return i === 0 || v <= 100 / (i + 1) * 1.05; };
+    // rótulo de remédio de balcão americano: os ativos vêm num bloco antes da água, fora de ordem. Marcos desse bloco não valem.
+    if (agua > 0) for (i = 0; i < agua; i++) if (dec[slugs[i]] && dec[slugs[i]] < 30) ini = agua - 1;
+    var linha = -1, linhaPor = null;
+    for (i = ini + 1; i < n; i++) { v = dec[slugs[i]]; if (eMarco1(slugs[i]) || (v && v <= 1 && cabe(i, v))) { linha = i + 1; linhaPor = slugs[i]; break; } }
+    var U = [], UP = [], L = [], LP = [], u = null, up = null, l = null, lp = null, t;
+    for (i = 0; i < n; i++) { U[i] = u; UP[i] = up; if (i <= ini) continue; s = slugs[i]; v = dec[s]; t = v && cabe(i, v) ? Math.max(1, v) : TETO_LEGAL[s] || null; if (t != null && (u == null || t < u)) { u = t; up = s; } }
+    for (i = n - 1; i >= 0; i--) { L[i] = l; LP[i] = lp; if (i <= ini) continue; v = dec[slugs[i]]; if (v && v >= 1 && cabe(i, v) && (linha < 0 || i + 1 < linha) && (l == null || v > l)) { l = v; lp = slugs[i]; } }   // declarado depois da linha do 1% está fora de ordem (bloco de ativos no fim): não serve de piso
+    for (i = 0; i < n; i++) if (U[i] != null && L[i] != null && L[i] > U[i]) { U[i] = L[i] = null; }   // marcos que se contradizem: a lista está fora de ordem
+    return { linha: linha, linhaPor: linhaPor, teto: U, tetoPor: UP, piso: L, pisoPor: LP };
+  }
   // tipos de produto que ficam na pele; os que saem com água (limpeza), cabelo, maquiagem e desodorante não recebem nota
   var SEM_NOTA = ['Limpeza', 'Cabelo', 'Maquiagem', 'Desodorante'];
   // como a porcentagem aparece no nome do produto ("Niacinamide 10% + Zinc 1%", "10% Azelaic Acid")
@@ -50,22 +80,24 @@
   function notaGeral(f, pesos) { var m = 0; ['evidencia', 'entrega', 'estabilidade', 'tolerancia'].forEach(function (c) { m += f[c] * pesos[c]; }); return Math.round((m - 1) / 4 * 100) / 10; }
 
   // Chance de o ingrediente estar na dose que funciona. k = posição (1 = primeiro), linha = posição da linha do 1% (−1 se não há),
-  // dose = menor concentração (%) com benefício em estudo; null = não se sabe (conta pela metade).
-  // A estimativa foi ajustada com 488 concentrações declaradas no rótulo ou no nome do produto (explora_dose.js), sem contar
-  // filtros solares e ativos de remédio de balcão americano, que vêm no topo da lista fora de ordem. Nesses rótulos, quem vem
-  // em 2º lugar tem 10% na mediana, em 3º tem 5%, em 5º tem 2% e do 8º em diante cerca de 1%. Quem vem acima da linha do 1%
-  // tem mediana a × k^(−b); quem vem abaixo tem mediana de 0,18%. A chance é a de uma curva log-normal em torno da mediana.
-  // Testado em marcas que não entraram no ajuste, o erro (Brier) caiu de 0,13 para 0,10 em relação à conta anterior.
+  // dose = menor concentração (%) com benefício em estudo; null = não se sabe (conta pela metade); teto e piso vêm dos marcos.
+  // Acima da linha do 1%, a concentração segue uma curva log-normal com mediana a × k^(−b), cortada entre o piso e o teto.
+  // Abaixo da linha, a mediana é de 0,18%. Os números foram ajustados com 558 concentrações declaradas no rótulo ou no nome
+  // (explora_marcos_valida.js): quem vem em 2º lugar tem cerca de 11% na mediana, em 3º 7%, em 5º 4% e em 10º menos de 2%.
   // Abaixo de 0,01% o rótulo não diz nada: um peptídeo estudado em partes por milhão pode estar na dose ou em traço, e a
   // posição não separa os dois casos. Aí vale o mesmo que para dose desconhecida.
-  var DOSE = { a: 28, b: 1.45, s: .65, baixo: .18, sBaixo: 1.2, minimo: .01 };
+  var DOSE = { a: 24, b: 1.15, s: .65, baixo: .18, sBaixo: 1.2, minimo: .01 };
   function Phi(z) { var t = 1 / (1 + .2316419 * Math.abs(z)), d = .3989423 * Math.exp(-z * z / 2), p = d * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; }
-  function fatorDose(k, linha, dose, declarada) {
+  function fatorDose(k, linha, dose, declarada, teto, piso) {
     var acima = linha < 0 ? k <= 13 : k < linha;
     if (dose != null && declarada) return Math.min(1, declarada / dose);
     if (dose == null || dose < DOSE.minimo) return acima ? .5 : .3;
-    var med = acima ? Math.min(100 / k, DOSE.a * Math.pow(k, -DOSE.b)) : DOSE.baixo;
-    return Phi((Math.log(med) - Math.log(dose)) / (acima ? DOSE.s : DOSE.sBaixo));
+    if (!acima) return Phi((Math.log(DOSE.baixo) - Math.log(dose)) / DOSE.sBaixo);
+    var med = Math.min(100 / k, DOSE.a * Math.pow(k, -DOSE.b)), cdf = function (x) { return Phi((Math.log(x) - Math.log(med)) / DOSE.s); };
+    var tt = Math.min(teto || 1e9, 100 / k), FU = cdf(tt), FL = piso ? cdf(piso) : 0;
+    if (piso && dose <= piso) return 1; if (dose >= tt) return 0;
+    var den = FU - FL; if (den < 1e-4) return 0;
+    return Math.max(0, Math.min(1, (FU - cdf(dose)) / den));
   }
   function declaradaNoNome(nome, slug, familia) {
     var t = NO_NOME[slug] || NO_NOME_FAMILIA[familia]; if (!t) return null;
@@ -78,7 +110,7 @@
   // Um mesmo ingrediente pode ter nota em mais de uma família (a niacinamida em manchas, acne e antissinais), e uma
   // família pode servir a mais de uma categoria (a vitamina C em manchas e em antissinais).
   function cria(familias) {
-    var porSlug = {}, teto = {}; TETO1.forEach(function (s) { teto[s] = 1; });
+    var porSlug = {};
     familias.forEach(function (F, fi) { F.formas.forEach(function (f, k) { (f.slugs || []).forEach(function (s) { (porSlug[s] || (porSlug[s] = [])).push([fi, k]); }); }); });
     // uma categoria só entra se todas as famílias dos seus grupos têm notas: sem isso a nota sairia pela metade
     var tem = {}; familias.forEach(function (F) { tem[F.id] = 1; });
@@ -89,20 +121,23 @@
     // semOrdem: a lista não está em ordem de quantidade (rótulo em ordem alfabética); aí só a porcentagem declarada diz a dose
     function avalia(slugs, conc, nome, tipo, semOrdem) {
       if (tipo && SEM_NOTA.indexOf(tipo) >= 0) return null;
-      // a soda só marca a linha se não veio depois de um ácido: em fórmula ácida ela entra em quantidade, para neutralizar
-      var linha = -1, acido = false;
-      for (var i = 0; i < slugs.length; i++) { if (ACIDOS[slugs[i]]) acido = true; if (teto[slugs[i]] && !(acido && BASES[slugs[i]])) { linha = i + 1; break; } }
-      var pil = {}, usouNome = {}, nForm = {};
-      // "25% Vitamin C" no nome pode ser a soma de várias formas: só vale quando a lista tem uma única forma da família
+      var pil = {}, nForm = {}, dec = {}, k;
+      // porcentagens declaradas: as do rótulo e as do nome do produto. "25% Vitamin C" no nome pode ser a soma de várias
+      // formas, por isso o padrão da família só vale quando a lista tem uma única forma dela.
       slugs.forEach(function (s) { (porSlug[s] || []).forEach(function (r) { var id = familias[r[0]].id; (nForm[id] || (nForm[id] = {}))[r[1]] = 1; }); });
+      for (k in (conc || {})) if (conc[k] > 0) dec[k] = +conc[k];
+      slugs.forEach(function (s) { if (dec[s]) return; var fam = null; (porSlug[s] || []).forEach(function (r) { var id = familias[r[0]].id; if (NO_NOME_FAMILIA[id] && Object.keys(nForm[id]).length === 1) fam = id; });
+        var v = declaradaNoNome(nome || '', s, fam); if (v) dec[s] = v; });
+      var M = semOrdem ? { linha: -1, teto: [], piso: [], tetoPor: [], pisoPor: [] } : marcos(slugs, dec), linha = M.linha;
       slugs.forEach(function (s, i) {
         (porSlug[s] || []).forEach(function (r) {
           var F = familias[r[0]], f = F.formas[r[1]], cps = pilarDe[F.id]; if (!cps) return;
-          var decl = (conc && conc[s]) || null;
-          if (!decl && (!usouNome[F.id] || usouNome[F.id] === s)) { decl = declaradaNoNome(nome || '', s, Object.keys(nForm[F.id]).length === 1 ? F.id : null); if (decl) usouNome[F.id] = s; }
+          var decl = dec[s] || null;
           var ev = f.e != null ? f.e : f.evidencia, semProva = ev === 1;   // sem nenhum dado positivo em pessoas: aparece, mas não soma
-          var fd = semProva ? 0 : semOrdem && !decl ? .3 : fatorDose(i + 1, linha, f.dose == null ? null : f.dose, decl);
-          var d = { fam: r[0], forma: r[1], slug: s, pos: i + 1, fator: Math.round(fd * 100), fd: fd, declarada: decl || 0, semProva: semProva, nota: f.nota };
+          var fd = semProva ? 0 : semOrdem && !decl ? .3 : fatorDose(i + 1, linha, f.dose == null ? null : f.dose, decl, M.teto[i], M.piso[i]);
+          var acima = linha < 0 ? i + 1 <= 13 : i + 1 < linha;
+          var d = { fam: r[0], forma: r[1], slug: s, pos: i + 1, fator: Math.round(fd * 100), fd: fd, declarada: decl || 0, semProva: semProva, nota: f.nota,
+            abaixo: !semOrdem && !acima ? (M.linhaPor || '') : '', teto: acima && M.teto[i] != null ? M.teto[i] : 0, tetoPor: acima && M.teto[i] != null ? M.tetoPor[i] : '', piso: acima && M.piso[i] != null ? M.piso[i] : 0, pisoPor: acima && M.piso[i] != null ? M.pisoPor[i] : '' };
           cps.forEach(function (ch) {
             var P = pil[ch] || (pil[ch] = { por: {}, det: [] }), k = r[0] + '.' + r[1], a = P.por[k];
             // dois nomes de rótulo da mesma entrada (a dupla do Matrixyl 3000, dois extratos de alcaçuz) contam uma vez só: vale o de maior dose
@@ -139,6 +174,6 @@
     return r1(10 * (1 - resto));
   }
 
-  var api = { cria: cria, notaDe: notaDe, notaGeral: notaGeral, fatorDose: fatorDose, declaradaNoNome: declaradaNoNome, CATEGORIAS: CATEGORIAS, SEM_NOTA: SEM_NOTA, TETO1: TETO1 };
+  var api = { cria: cria, notaDe: notaDe, notaGeral: notaGeral, fatorDose: fatorDose, declaradaNoNome: declaradaNoNome, marcos: marcos, eMarco1: eMarco1, CATEGORIAS: CATEGORIAS, SEM_NOTA: SEM_NOTA, TETO1: MARCO1, TETO_LEGAL: TETO_LEGAL, DOSE: DOSE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.NotaFormula = api;
 })(typeof window !== 'undefined' ? window : this);
