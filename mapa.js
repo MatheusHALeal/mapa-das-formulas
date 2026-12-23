@@ -100,7 +100,7 @@
     h += '<div class="nfs">' + linhaNota('nfl', 'Suavidade', r.nota, frase, 'ver por quê', false);
     h += '<p class="nfC">É a média das famílias de tensoativo que estão acima da linha do 1%, pesada pela quantidade típica de cada posição da lista. A escala vai do lauril sulfato de sódio, o irritante de referência dos testes de pele (0), à água (10).</p><div class="pl">';
     r.conta.forEach(d => { const f = L.formas[d.forma];
-      h += `<button type="button" class="in" data-g="${n.l[d.pos - 1]}"><span class="inN">${esc(nm(d))}</span><span class="inS">${fmt(d.nota, 1)}</span><span class="inM">${d.pos}º da lista · pesa ${fmt(Math.round(d.parte * 100))}% na conta${f.prova <= 2 ? ' · nota provisória' : ''}</span>${d.feito ? '<span class="inM">Sabão feito na própria fórmula, com ácido graxo e soda ou potassa.</span>' : ''}${f.alergia && f.alergia.tem ? '<span class="inM inC">Cuidado: há relatos de alergia de contato</span>' : ''}</button>`; });
+      h += `<button type="button" class="in" data-g="${n.l[d.pos - 1]}"><span class="inN">${esc(nm(d))}</span><span class="inS">${fmt(d.nota, 1)}</span><span class="inM">${d.pos}º da lista · pesa ${fmt(Math.round(d.parte * 100))}% na conta${f.prova <= 2 ? ' · nota provisória' : ''}</span>${d.feito ? '<span class="inM">Sabão feito na própria fórmula, com ácido graxo e soda ou potassa.</span>' : ''}${f.aviso ? `<span class="inM">${esc(f.aviso)}</span>` : ''}${f.alergia && f.alergia.tem ? '<span class="inM inC">Cuidado: há relatos de alergia de contato</span>' : ''}</button>`; });
     if (peq.length) h += `<p class="plR">Em quantidade pequena demais para contar: ${esc(juntaE(peq.map(nm))).toLowerCase()}.</p>`;
     if (r.provisoria) h += '<p class="plR">Mais da metade desta nota vem de famílias sem estudo em pessoas.</p>';
     return h + '</div><p class="plR plV">O rótulo não traz o pH nem a concentração total de tensoativo, e os dois pesam na suavidade.</p></div></details></div>'; }
@@ -110,6 +110,7 @@
     if (f.pros.length) h += '<p class="pc"><strong>A favor</strong></p><ul class="pcl">' + f.pros.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
     if (f.contras.length) h += '<p class="pc"><strong>Contra</strong></p><ul class="pcl">' + f.contras.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
     if (f.alergia && f.alergia.tem) h += `<p class="selo">Cuidado, que não entra na nota: ${esc(f.alergia.texto)}</p>`;
+    if (f.aviso) h += `<p class="selo">${esc(f.aviso)}</p>`;
     if (f.sabao && f.ph) h += `<p class="selo">${esc(f.ph)}</p>`;
     if (f.fontes.length) h += `<p class="dica">Fontes: ${f.fontes.map((u, k) => `<a href="${esc(u)}" target="_blank" rel="noopener">${k + 1}</a>`).join(', ')}.</p>`;
     return h + '</div></details></div><p class="dica">A nota compara famílias de tensoativo. No frasco, a suavidade também depende do pH e da quantidade.</p>'; }
