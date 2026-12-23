@@ -174,6 +174,42 @@
     return r1(10 * (1 - resto));
   }
 
-  var api = { cria: cria, notaDe: notaDe, notaGeral: notaGeral, fatorDose: fatorDose, declaradaNoNome: declaradaNoNome, marcos: marcos, eMarco1: eMarco1, CATEGORIAS: CATEGORIAS, SEM_NOTA: SEM_NOTA, TETO1: MARCO1, TETO_LEGAL: TETO_LEGAL, DOSE: DOSE };
+  // ---- limpeza: suavidade do sistema de tensoativos (régua em notas/regua-limpeza.json, famílias em notas/tensoativos.json) ----
+  // Cada família de tensoativo tem uma suavidade de 1 a 5, com âncoras fixas (SLS = 1, SLES = 3, água = 5). A nota do produto é a
+  // média das famílias que estão acima da linha do 1%, pesada pela quantidade típica de cada posição da lista. Produto sem
+  // tensoativo de espuma acima da linha (óleo, bálsamo, leite, água micelar) fica fora da escala.
+  var FORA_MARCO = /^(lauric|myristic|palmitic|stearic|oleic|behenic|arachidic)-acid$|^polysorbate-\d+$/;
+  var GRAXO = /^(lauric|myristic|palmitic|stearic)-acid$/, GRAXO_C = /^(lauric|myristic)-acid$/, BASE = /^(potassium|sodium)-hydroxide$/;
+  var CARGA_MIN = 5;   // em pontos de porcentagem estimados pela posição
+  function criaLimpeza(T) {
+    var por = {}, iSabao = -1;
+    T.formas.forEach(function (f, k) { f.slugs.forEach(function (s) { por[s] = k; }); if (f.sabao) iSabao = k; });
+    var de10 = function (m) { return Math.round((m - 1) / 4 * 100) / 10; };
+    function avalia(slugs, tipo) {
+      if (tipo !== 'Limpeza') return null;
+      // linha do 1% própria da limpeza: ácido graxo e polissorbato 20 são marcos em creme, mas em limpador entram em quantidade alta
+      var linha = -1, j; for (j = 0; j < slugs.length; j++) if (eMarco1(slugs[j]) && !FORA_MARCO.test(slugs[j])) { linha = j + 1; break; }
+      var acima = function (k) { return linha < 0 ? k <= 13 : k < linha; };   // k = posição, a partir de 1
+      var peso = function (k) { return Math.min(100 / k, DOSE.a * Math.pow(k, -DOSE.b)); };
+      var fam = {}, ordem = [], graxos = [], i, s, k, f;
+      var poe = function (f, k, slug, feito) { if (!fam[f]) { fam[f] = { forma: f, pos: k, slug: slug, peso: 0, abaixo: !acima(k), feito: !!feito }; ordem.push(f); } if (acima(k)) fam[f].peso += peso(k); };
+      for (i = 0; i < slugs.length; i++) { s = slugs[i]; k = i + 1; if (por[s] != null) poe(por[s], k, s); else if (GRAXO.test(s) && k <= 8 && acima(k)) graxos.push(i); }
+      // sabão feito na própria fórmula: dois ou mais ácidos graxos entre os oito primeiros (um deles láurico ou mirístico) e soda ou potassa na lista
+      if (iSabao >= 0 && graxos.length >= 2 && graxos.some(function (g) { return GRAXO_C.test(slugs[g]); }) && slugs.some(function (x) { return BASE.test(x); }))
+        graxos.forEach(function (g) { poe(iSabao, g + 1, slugs[g], true); });
+      var det = ordem.map(function (f) { return fam[f]; }), conta = det.filter(function (d) { return d.peso > 0; });
+      var tot = conta.reduce(function (a, d) { return a + d.peso; }, 0);
+      if (!tot) return { nota: null, det: det, semEspuma: true, linha: linha };
+      // pouco tensoativo (menos do que um único tensoativo em 3º lugar costuma ter): limpador cremoso, em que a suavidade
+      // depende mais do resto da fórmula. Fica fora da escala, com o tensoativo descrito.
+      if (tot < CARGA_MIN) { conta.sort(function (a, b) { return b.peso - a.peso; }); return { nota: null, det: det, conta: conta, pouca: true, semEspuma: false, linha: linha }; }
+      var m = 0, fraca = 0; conta.forEach(function (d) { f = T.formas[d.forma]; d.parte = d.peso / tot; d.nota = de10(f.suavidade); m += d.parte * f.suavidade; if (f.prova <= 2) fraca += d.parte; });
+      conta.sort(function (a, b) { return b.parte - a.parte; });
+      return { nota: de10(m), det: det, conta: conta, provisoria: fraca > .5, linha: linha, semEspuma: false };
+    }
+    return { avalia: avalia, de10: de10 };
+  }
+
+  var api = { criaLimpeza: criaLimpeza, cria: cria, notaDe: notaDe, notaGeral: notaGeral, fatorDose: fatorDose, declaradaNoNome: declaradaNoNome, marcos: marcos, eMarco1: eMarco1, CATEGORIAS: CATEGORIAS, SEM_NOTA: SEM_NOTA, TETO1: MARCO1, TETO_LEGAL: TETO_LEGAL, DOSE: DOSE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.NotaFormula = api;
 })(typeof window !== 'undefined' ? window : this);
