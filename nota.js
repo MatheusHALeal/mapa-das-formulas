@@ -51,14 +51,14 @@
 
   // Chance de o ingrediente estar na dose que funciona. k = posição (1 = primeiro), linha = posição da linha do 1% (−1 se não há),
   // dose = menor concentração (%) com benefício em estudo; null = não se sabe (conta pela metade).
-  // A estimativa foi ajustada com 514 concentrações declaradas no rótulo ou no nome do produto (explora_dose.js), sem contar
+  // A estimativa foi ajustada com 488 concentrações declaradas no rótulo ou no nome do produto (explora_dose.js), sem contar
   // filtros solares e ativos de remédio de balcão americano, que vêm no topo da lista fora de ordem. Nesses rótulos, quem vem
   // em 2º lugar tem 10% na mediana, em 3º tem 5%, em 5º tem 2% e do 8º em diante cerca de 1%. Quem vem acima da linha do 1%
   // tem mediana a × k^(−b); quem vem abaixo tem mediana de 0,18%. A chance é a de uma curva log-normal em torno da mediana.
   // Testado em marcas que não entraram no ajuste, o erro (Brier) caiu de 0,13 para 0,10 em relação à conta anterior.
   // Abaixo de 0,01% o rótulo não diz nada: um peptídeo estudado em partes por milhão pode estar na dose ou em traço, e a
   // posição não separa os dois casos. Aí vale o mesmo que para dose desconhecida.
-  var DOSE = { a: 28, b: 1.45, s: .65, baixo: .18, sBaixo: 1.9, minimo: .01 };
+  var DOSE = { a: 28, b: 1.45, s: .65, baixo: .18, sBaixo: 1.2, minimo: .01 };
   function Phi(z) { var t = 1 / (1 + .2316419 * Math.abs(z)), d = .3989423 * Math.exp(-z * z / 2), p = d * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; }
   function fatorDose(k, linha, dose, declarada) {
     var acima = linha < 0 ? k <= 13 : k < linha;
@@ -86,19 +86,22 @@
     var pilarDe = {}; ativas.forEach(function (C) { C.pilares.forEach(function (P) { P.familias.forEach(function (id) { (pilarDe[id] || (pilarDe[id] = [])).push(C.id + '/' + P.id); }); }); });
 
     // slugs: lista do rótulo em ordem; conc: { slug: % declarada }; devolve null se o tipo não recebe nota
-    function avalia(slugs, conc, nome, tipo) {
+    // semOrdem: a lista não está em ordem de quantidade (rótulo em ordem alfabética); aí só a porcentagem declarada diz a dose
+    function avalia(slugs, conc, nome, tipo, semOrdem) {
       if (tipo && SEM_NOTA.indexOf(tipo) >= 0) return null;
       // a soda só marca a linha se não veio depois de um ácido: em fórmula ácida ela entra em quantidade, para neutralizar
       var linha = -1, acido = false;
       for (var i = 0; i < slugs.length; i++) { if (ACIDOS[slugs[i]]) acido = true; if (teto[slugs[i]] && !(acido && BASES[slugs[i]])) { linha = i + 1; break; } }
-      var pil = {}, usouNome = {};
+      var pil = {}, usouNome = {}, nForm = {};
+      // "25% Vitamin C" no nome pode ser a soma de várias formas: só vale quando a lista tem uma única forma da família
+      slugs.forEach(function (s) { (porSlug[s] || []).forEach(function (r) { var id = familias[r[0]].id; (nForm[id] || (nForm[id] = {}))[r[1]] = 1; }); });
       slugs.forEach(function (s, i) {
         (porSlug[s] || []).forEach(function (r) {
           var F = familias[r[0]], f = F.formas[r[1]], cps = pilarDe[F.id]; if (!cps) return;
           var decl = (conc && conc[s]) || null;
-          if (!decl && (!usouNome[F.id] || usouNome[F.id] === s)) { decl = declaradaNoNome(nome || '', s, F.id); if (decl) usouNome[F.id] = s; }
+          if (!decl && (!usouNome[F.id] || usouNome[F.id] === s)) { decl = declaradaNoNome(nome || '', s, Object.keys(nForm[F.id]).length === 1 ? F.id : null); if (decl) usouNome[F.id] = s; }
           var ev = f.e != null ? f.e : f.evidencia, semProva = ev === 1;   // sem nenhum dado positivo em pessoas: aparece, mas não soma
-          var fd = semProva ? 0 : fatorDose(i + 1, linha, f.dose == null ? null : f.dose, decl);
+          var fd = semProva ? 0 : semOrdem && !decl ? .3 : fatorDose(i + 1, linha, f.dose == null ? null : f.dose, decl);
           var d = { fam: r[0], forma: r[1], slug: s, pos: i + 1, fator: Math.round(fd * 100), fd: fd, declarada: decl || 0, semProva: semProva, nota: f.nota };
           cps.forEach(function (ch) {
             var P = pil[ch] || (pil[ch] = { por: {}, det: [] }), k = r[0] + '.' + r[1], a = P.por[k];
