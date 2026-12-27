@@ -11,6 +11,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffffff'/%3E%3Cpath d='M13 4h6v5l5 6v11a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V15l5-6z' fill='%2314181b'/%3E%3Crect x='11' y='17' width='10' height='6' fill='%23ffffff'/%3E%3C/svg%3E">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Mapa das Fórmulas</title>
+<meta name="claude:search" content="Mapa das Fórmulas é uma análise da composição de cerca de 15 mil cosméticos, feita a partir das listas de ingredientes dos rótulos. A pessoa rola uma história ilustrada, busca um produto, vê as fórmulas mais parecidas, as notas dos ativos e a rede das marcas num mapa de pontos. O visual é claro, de azulejo branco de banheiro. Também serve como comparador de cosméticos, leitor de rótulo e buscador de produtos parecidos.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght@1,9..144,500&family=DM+Mono:wght@400;500&family=Sofia+Sans+Condensed:wght@400;500;600;700&display=swap">
 <style>
@@ -137,6 +138,8 @@ button { font-family: inherit; }
 @media (max-width: 859px) {
   .story { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .fig { order: -1; top: calc(var(--topo) + env(safe-area-inset-top, 0px)); height: min(52vh, 460px); min-height: 300px; z-index: 5; margin: 0 -8px; border-radius: 0 0 22px 22px; }
+  /* o palco é um só e muda de trecho conforme o passo; quem está sem ele guarda o lugar, para a página não mudar de altura no meio da rolagem */
+  .story:not(.tem-fig)::before { content: ""; order: -1; height: min(52vh, 460px); min-height: 300px; }
   .step, .step:first-child { min-height: 0; padding: 26vh 0 40vh; display: block; }
   .step:first-child { padding-top: 24px; }
   .card { padding: 18px 18px 20px; } .card h2 { font-size: 24px; }
@@ -624,7 +627,7 @@ section.bloco > p.sub { background: var(--bg); box-shadow: 0 0 0 6px var(--bg); 
 </div></div>
 
 <main class="wrap">
-  <div class="story" id="historia">
+  <div class="story tem-fig" id="historia">
     <div class="steps" id="steps"></div>
     <figure class="fig" id="fig" aria-label="Mapa das fórmulas">
       <div class="fig-top"><span class="micro" id="figTit">O mapa das fórmulas</span><span class="fig-count" id="figCount"></span></div>

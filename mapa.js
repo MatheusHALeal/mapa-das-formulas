@@ -358,7 +358,7 @@
   new IntersectionObserver(es => { figVisivel = es[0].intersectionRatio >= .6; tentaVirar(); }, { threshold: [0, .6, 1] }).observe($('#fig'));
   function linhasRot(B) { rotL.innerHTML = ''; if (!B) return; const r0 = rotL.getBoundingClientRect(); if (!r0.width) return; let h = '';
     rotA.querySelectorAll('.r.c').forEach(ra => { const rb = rotB.querySelector(`.r[data-i="${ra.dataset.i}"]`); if (!rb) return; const a = ra.getBoundingClientRect(), b = rb.getBoundingClientRect(), y1 = a.top + a.height / 2 - r0.top, y2 = b.top + b.height / 2 - r0.top, w = r0.width; h += `<path d="M0 ${y1.toFixed(1)} C ${w * .5} ${y1.toFixed(1)}, ${w * .5} ${y2.toFixed(1)}, ${w} ${y2.toFixed(1)}"/>`; }); rotL.innerHTML = h; }
-  addEventListener('resize', () => { if (rotAtual) mostraRot(...rotAtual); });
+  let figTam = ''; addEventListener('resize', () => { const f = $('#fig'), t = f.offsetWidth + 'x' + f.offsetHeight; if (t === figTam) return; figTam = t; if (rotAtual) mostraRot(...rotAtual); });
 
   // ------------------------------------------------------------------ história
   const H = { D, NOS, ING, N, fmt, esc, sem, faixas, proporcao, porSlug, ingSlug, nomeCluster, acaso, amostra, regioes, palavra, temFoto, legFamilias, vitrine };
@@ -399,7 +399,7 @@
   const mapa = new Mapa($('#cv'), { onPick: i => abre('p', i), onRegiao: k => abre('r', k) });
   let ativo = -1;
   function ativa(k, imediato) { if (k === ativo) return; ativo = k; document.querySelectorAll('.step').forEach((e, j) => e.classList.toggle('on', j === k)); const p = HIST.passos[k], c = p.cena();
-    { const sg = document.querySelectorAll('.step')[k].closest('.story'), fg = $('#fig'); if (fg.parentNode !== sg) { sg.appendChild(fg); mapa.resize(); } }
+    { const sg = document.querySelectorAll('.step')[k].closest('.story'), fg = $('#fig'); if (fg.parentNode !== sg) { fg.parentNode.classList.remove('tem-fig'); sg.appendChild(fg); sg.classList.add('tem-fig'); mapa.resize(); } }
     $('#figTit').textContent = c.tit || 'O mapa das fórmulas'; $('#figCount').textContent = c.count || ''; $('#leg').innerHTML = c.leg || '';
     if (c.rot) { mostraRot(c.rot[0], c.rot[1]); if (c.rot[1] == null) { if (!jaVirou) { viraPendente = true; tentaVirar(); } } else viraPendente = false; } else { mostraRot(null); viraPendente = false; }
     mapa.cena(c, imediato); if (p.som && !imediato) SOM.toca(p.som); }
