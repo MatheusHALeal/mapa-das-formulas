@@ -71,7 +71,9 @@
   // disso a fórmula precisa agir por mais de um caminho. Vem do que diretriz e ensaios mostram (notas/mecanismos.json, campo
   // combinacao): em acne, a diretriz americana de 2024 recomenda combinar mecanismos, e nos ensaios o ativo sozinho rende de
   // 55% a 78% do que rende a combinação; em melasma, cerca de 63%. Em antissinais não achamos ensaio em pessoas que compare
-  // a combinação com cada componente, por isso lá os caminhos aparecem mas não há teto (campo teto da categoria).
+  // a combinação com cada componente; o teto lá vem da força da prova. Ficam sem teto (campo teto do pilar) os dois caminhos dos
+  // ingredientes com recomendação grau A na revisão sistemática de cosméticos antissinais de 2024 (PMID 38758222): retinol e vitamina
+  // C. Os outros param em 7 sozinhos. A metanálise em rede de 2025 (PMC12289910) só achou efeito em rugas finas para retinoides.
   var TETO_CAMINHO = .7;
   var CATEGORIAS = [
     { id: 'hidratar', nome: 'Hidratar', pilares: [
@@ -91,10 +93,10 @@
       { id: 'poro', nome: 'Desentope o poro', curto: 'desentupir o poro' },
       { id: 'bacteria', nome: 'Reduz a bactéria da acne', curto: 'reduzir a bactéria' },
       { id: 'inflamacao', nome: 'Reduz a inflamação', curto: 'reduzir a inflamação' }] },
-    { id: 'antissinais', nome: 'Antissinais', caminhos: true, teto: 1, familias: ['retinoides', 'vitamina-c', 'peptideos', 'antissinais-outros'], pilares: [
-      { id: 'retinoide', nome: 'Retinoide: renova e estimula colágeno', curto: 'retinoide' },
+    { id: 'antissinais', nome: 'Antissinais', caminhos: true, teto: TETO_CAMINHO, familias: ['retinoides', 'vitamina-c', 'peptideos', 'antissinais-outros'], pilares: [
+      { id: 'retinoide', nome: 'Retinoide: renova e estimula colágeno', curto: 'retinoide', teto: 1 },
       { id: 'colageno', nome: 'Sinaliza a fabricação de colágeno', curto: 'sinalizar colágeno' },
-      { id: 'antioxidante', nome: 'Protege da oxidação', curto: 'antioxidante' },
+      { id: 'antioxidante', nome: 'Protege da oxidação', curto: 'antioxidante', teto: 1 },
       { id: 'renova', nome: 'Renova a superfície da pele', curto: 'renovar a superfície' },
       { id: 'musculo', nome: 'Relaxa a linha de expressão', curto: 'relaxar a linha de expressão' },
       { id: 'agua', nome: 'Hidrata e preenche', curto: 'hidratar e preencher' },
@@ -238,7 +240,7 @@
   function combina(C, ps) {
     var r1 = function (v) { return Math.round(v * 10) / 10; };
     if (C.id === 'hidratar') { var base = (ps.umectar.nota + ps.selar.nota) / 2; return r1(base + (10 - base) * ps.reparar.nota / 10 * .5); }
-    var resto = 1, teto = C.teto || 1; C.pilares.forEach(function (P) { resto *= 1 - teto * ps[P.id].nota / 10; });
+    var resto = 1; C.pilares.forEach(function (P) { resto *= 1 - (P.teto || C.teto || 1) * ps[P.id].nota / 10; });
     return r1(10 * (1 - resto));
   }
 
