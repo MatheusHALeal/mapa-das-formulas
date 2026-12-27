@@ -101,6 +101,12 @@
       { id: 'musculo', nome: 'Relaxa a linha de expressão', curto: 'relaxar a linha de expressão' },
       { id: 'agua', nome: 'Hidrata e preenche', curto: 'hidratar e preencher' },
       { id: 'barreira', nome: 'Fortalece a barreira e a célula', curto: 'fortalecer a barreira' }] },
+    // Acalmar e barreira: vermelhidão, ardor, coceira e barreira ferida. Só hidratar não conta aqui (já tem nota). O teto por caminho
+    // apoia-se na revisão Cochrane de 2017 em eczema (PMID 28166390): tratamento ativo com hidratante venceu o ativo sozinho.
+    { id: 'acalmar', nome: 'Acalmar e barreira', caminhos: true, teto: TETO_CAMINHO, familias: ['calmantes', 'barreira'], pilares: [
+      { id: 'inflamacao', nome: 'Reduz a inflamação e a vermelhidão', curto: 'reduzir a inflamação' },
+      { id: 'nervo', nome: 'Diminui o sinal de ardor e coceira', curto: 'diminuir o ardor e a coceira' },
+      { id: 'barreira', nome: 'Refaz a barreira da pele', curto: 'refazer a barreira' }] },
   ];
 
   // Nota do ingrediente (0 a 10): só eficácia, isto é, prova em pessoas e chegada à pele, com os pesos da régua (prova pesa o dobro).

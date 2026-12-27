@@ -186,6 +186,14 @@ section.bloco > p.sub { color: var(--ink-2); max-width: 40em; margin: 0 0 22px; 
 .sug button:hover { background: var(--bg-2); }
 .exp { display: grid; grid-template-columns: minmax(0, 1fr); }
 .exp .fig { position: relative; top: 0; height: min(80vh, 760px); order: 0; z-index: 0; }
+.zoom button { display: grid; place-items: center; padding: 0; } #zcheia span { display: grid; } #zcheia .fe, .sai-cheia { display: none; }
+html.cheia { overflow: hidden; } html.cheia #tip { z-index: 27; }
+html.cheia .exp .fig { position: fixed; inset: 0; width: auto; height: auto; max-height: none; margin: 0; border: 0; border-radius: 0; z-index: 25;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+html.cheia #zcheia .ab { display: none; } html.cheia #zcheia .fe { display: grid; }
+html.cheia .fig-top { align-items: center; } html.cheia .fig-count { margin-left: auto; }
+html.cheia .sai-cheia { display: block; min-height: 40px; padding: 0 16px; margin-left: 12px; border: 0; border-radius: 10px; background: var(--ink); color: var(--bg); font: 600 14px/1 var(--body); white-space: nowrap; cursor: pointer; }
+@media (max-width: 700px) { html.cheia .exp .fig-count { display: none; } html.cheia .sai-cheia { margin-left: auto; } html.cheia #leg2 { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; } html.cheia #leg2 > * { flex: none; } }
 .zoom { position: absolute; right: 14px; top: 10px; display: grid; gap: 7px; z-index: 2; }
 .zoom button { width: 40px; height: 40px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); font: 600 20px/1 var(--body); border-radius: 50%; cursor: pointer; box-shadow: var(--sombra); }
 @media (max-width: 859px) { .exp .fig { height: min(66vh, 540px); margin: 0 -8px; border-radius: 22px; } }
@@ -672,7 +680,7 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
   <section class="bloco prim" id="explorar" data-vista="produtos">
     <span class="micro">Explorar</span>
     <h2>Agora o mapa é <em>seu</em></h2>
-    <p class="sub">Toque num ponto para abrir o perfil do produto: a lista de ingredientes na ordem do rótulo, as notas da fórmula, os prováveis dupes em outras marcas e as fórmulas mais parecidas. O perfil também diz de onde é a lista: o padrão do rótulo e o ano do cadastro. Aproxime com os botões, com dois dedos ou com Ctrl + rolagem do mouse; de perto, os pontos viram as embalagens. Com o mapa aproximado, arraste para andar por ele, e o botão ⤢ volta ao mapa inteiro.</p>
+    <p class="sub">Toque num ponto para abrir o perfil do produto: a lista de ingredientes na ordem do rótulo, as notas da fórmula, os prováveis dupes em outras marcas e as fórmulas mais parecidas. O perfil também diz de onde é a lista: o padrão do rótulo e o ano do cadastro. Aproxime com os botões, com dois dedos ou com Ctrl + rolagem do mouse; de perto, os pontos viram as embalagens. Com o mapa aproximado, arraste para andar por ele, e o botão da seta em círculo volta ao mapa inteiro. O último botão abre o mapa em tela cheia; para sair, use o botão no alto ou a tecla Esc.</p>
     <div class="ctrl">
       <label class="busca">Produto<input id="busca" type="search" placeholder="nome ou marca" autocomplete="off"><div class="sug" id="sug" hidden></div></label>
       <label>Destacar no mapa<select id="lente"></select></label>
@@ -681,9 +689,9 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
     </div>
     <div class="exp">
       <figure class="fig" id="fig2" aria-label="Mapa para explorar">
-        <div class="fig-top"><span class="micro" id="fig2Tit">Todas as fórmulas</span><span class="fig-count" id="fig2Count"></span></div>
+        <div class="fig-top"><span class="micro" id="fig2Tit">Todas as fórmulas</span><span class="fig-count" id="fig2Count"></span><button type="button" class="sai-cheia" id="saiCheia">Sair da tela cheia ✕</button></div>
         <div class="palco"><canvas id="cv2" role="img" aria-label="Mapa das fórmulas, navegável"></canvas>
-          <div class="zoom"><button type="button" id="zmais" aria-label="Aproximar">+</button><button type="button" id="zmenos" aria-label="Afastar">−</button><button type="button" id="zfit" aria-label="Ver tudo">⤢</button></div></div>
+          <div class="zoom"><button type="button" id="zmais" aria-label="Aproximar">+</button><button type="button" id="zmenos" aria-label="Afastar">−</button><button type="button" id="zfit" aria-label="Voltar ao mapa inteiro" title="Voltar ao mapa inteiro"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.5M4 3v4h4"/></svg></button><button type="button" id="zcheia" aria-label="Abrir em tela cheia" title="Tela cheia" aria-pressed="false"><span class="ab"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></span><span class="fe"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v4H3M17 7h-4V3M13 17v-4h4M3 13h4v4"/></svg></span></button></div></div>
         <figcaption class="legend" id="leg2"></figcaption>
       </figure>
     </div>
