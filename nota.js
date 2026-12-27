@@ -40,7 +40,7 @@
     for (i = 0; i < n; i++) { U[i] = u; UP[i] = up; if (i <= ini) continue; s = slugs[i]; v = dec[s]; t = v && cabe(i, v) ? Math.max(1, v) : TETO_LEGAL[s] || null; if (t != null && (u == null || t < u)) { u = t; up = s; } }
     for (i = n - 1; i >= 0; i--) { L[i] = l; LP[i] = lp; if (i <= ini) continue; v = dec[slugs[i]]; if (v && v >= 1 && cabe(i, v) && (linha < 0 || i + 1 < linha) && (l == null || v > l)) { l = v; lp = slugs[i]; } }   // declarado depois da linha do 1% está fora de ordem (bloco de ativos no fim): não serve de piso
     for (i = 0; i < n; i++) if (U[i] != null && L[i] != null && L[i] > U[i]) { U[i] = L[i] = null; }   // marcos que se contradizem: a lista está fora de ordem
-    return { linha: linha, linhaPor: linhaPor, teto: U, tetoPor: UP, piso: L, pisoPor: LP };
+    return { linha: linha, linhaPor: linhaPor, teto: U, tetoPor: UP, piso: L, pisoPor: LP, ini: ini };
   }
   // tipos de produto que ficam na pele; os que saem com água (limpeza), cabelo, maquiagem e desodorante não recebem nota
   var SEM_NOTA = ['Limpeza', 'Cabelo', 'Maquiagem', 'Desodorante'];
@@ -55,22 +55,38 @@
   };
   // na vitamina C o nome costuma dizer só "Vitamin C 15%", qualquer que seja a forma: vale para a primeira forma da lista
   var NO_NOME_FAMILIA = { 'vitamina-c': '(?:pure\\s+)?(?:vitamin c|vitamina c|l-?ascorbic(?: acid)?|ascorbic(?: acid)?)' };
+  // Em manchas e acne, um caminho só, por mais forte que seja, chega no máximo a esta fração da nota (0,7 = nota 7). Para passar
+  // disso a fórmula precisa agir por mais de um caminho. Vem do que diretriz e ensaios mostram (notas/mecanismos.json, campo
+  // combinacao): em acne, a diretriz americana de 2024 recomenda combinar mecanismos, e nos ensaios o ativo sozinho rende de
+  // 55% a 78% do que rende a combinação; em melasma, cerca de 63%. Em antissinais não achamos ensaio em pessoas que compare
+  // a combinação com cada componente, por isso lá os caminhos aparecem mas não há teto (campo teto da categoria).
+  var TETO_CAMINHO = .7;
   var CATEGORIAS = [
     { id: 'hidratar', nome: 'Hidratar', pilares: [
       { id: 'umectar', nome: 'Puxa água para a pele', curto: 'Puxa água', familias: ['umectantes'] },
       { id: 'selar', nome: 'Segura a água na pele', curto: 'Segura a água', familias: ['oclusivos-emolientes'] },
       { id: 'reparar', nome: 'Repõe a barreira da pele', curto: 'Repõe a barreira', familias: ['ceramidas'] }] },
-    { id: 'manchas', nome: 'Manchas', pilares: [
-      { id: 'vitc', nome: 'Vitamina C', curto: 'Vitamina C', familias: ['vitamina-c'] },
-      { id: 'clarear', nome: 'Outros clareadores', curto: 'Clareadores', familias: ['clareadores'] }] },
-    { id: 'acne', nome: 'Acne', pilares: [
-      { id: 'desentupir', nome: 'Desentope o poro', curto: 'Desentope o poro', familias: ['acne-desentupir'] },
-      { id: 'acalmar', nome: 'Reduz bactéria, óleo e inflamação', curto: 'Bactéria e inflamação', familias: ['acne-acalmar'] }] },
-    { id: 'antissinais', nome: 'Antissinais', pilares: [
-      { id: 'retinoides', nome: 'Retinoides', curto: 'Retinoides', familias: ['retinoides'] },
-      { id: 'vitc', nome: 'Vitamina C', curto: 'Vitamina C', familias: ['vitamina-c'] },
-      { id: 'peptideos', nome: 'Peptídeos e proteínas', curto: 'Peptídeos', familias: ['peptideos'] },
-      { id: 'outros', nome: 'Outros ativos', curto: 'Outros ativos', familias: ['antissinais-outros'] }] },
+    // Manchas, acne e antissinais: os pilares são CAMINHOS (mecanismos de ação). Cada ingrediente entra no caminho principal
+    // dele naquela categoria (campo mec da forma, consenso de duas fichas às cegas em notas/mecanismos.json).
+    // Só entram os caminhos que têm ingrediente com nota: "desfazer a oxidação" (manchas) e "reduzir o óleo" (acne) estavam na ficha,
+    // mas nenhum ingrediente ficou com eles como caminho principal no consenso.
+    { id: 'manchas', nome: 'Manchas', caminhos: true, teto: TETO_CAMINHO, familias: ['vitamina-c', 'clareadores', 'manchas-renovar'], pilares: [
+      { id: 'fabrica', nome: 'Freia a fabricação do pigmento', curto: 'frear a fabricação do pigmento' },
+      { id: 'entrega', nome: 'Barra a entrega do pigmento à superfície', curto: 'barrar a entrega do pigmento' },
+      { id: 'sinal', nome: 'Corta o sinal que manda fabricar pigmento', curto: 'cortar o sinal de inflamação' },
+      { id: 'renova', nome: 'Renova a superfície da pele', curto: 'renovar a superfície' }] },
+    { id: 'acne', nome: 'Acne', caminhos: true, teto: TETO_CAMINHO, familias: ['acne-desentupir', 'acne-acalmar'], pilares: [
+      { id: 'poro', nome: 'Desentope o poro', curto: 'desentupir o poro' },
+      { id: 'bacteria', nome: 'Reduz a bactéria da acne', curto: 'reduzir a bactéria' },
+      { id: 'inflamacao', nome: 'Reduz a inflamação', curto: 'reduzir a inflamação' }] },
+    { id: 'antissinais', nome: 'Antissinais', caminhos: true, teto: 1, familias: ['retinoides', 'vitamina-c', 'peptideos', 'antissinais-outros'], pilares: [
+      { id: 'retinoide', nome: 'Retinoide: renova e estimula colágeno', curto: 'retinoide' },
+      { id: 'colageno', nome: 'Sinaliza a fabricação de colágeno', curto: 'sinalizar colágeno' },
+      { id: 'antioxidante', nome: 'Protege da oxidação', curto: 'antioxidante' },
+      { id: 'renova', nome: 'Renova a superfície da pele', curto: 'renovar a superfície' },
+      { id: 'musculo', nome: 'Relaxa a linha de expressão', curto: 'relaxar a linha de expressão' },
+      { id: 'agua', nome: 'Hidrata e preenche', curto: 'hidratar e preencher' },
+      { id: 'barreira', nome: 'Fortalece a barreira e a célula', curto: 'fortalecer a barreira' }] },
   ];
 
   // Nota do ingrediente (0 a 10): só eficácia, isto é, prova em pessoas e chegada à pele, com os pesos da régua (prova pesa o dobro).
@@ -99,6 +115,31 @@
     var den = FU - FL; if (den < 1e-4) return 0;
     return Math.max(0, Math.min(1, (FU - cdf(dose)) / den));
   }
+  // Faixa provável da concentração (%) na posição k: os pontos de 10%, 50% e 90% da mesma curva que o fatorDose usa.
+  function PhiInv(p) { var a = -8, b = 8, i, m; for (i = 0; i < 50; i++) { m = (a + b) / 2; if (Phi(m) < p) a = m; else b = m; } return (a + b) / 2; }
+  function faixa(k, linha, teto, piso) {
+    var acima = linha < 0 ? k <= 13 : k < linha, q;
+    if (!acima) { q = function (f) { return Math.exp(Math.log(DOSE.baixo) + DOSE.sBaixo * PhiInv(f)); }; return { lo: q(.1), md: q(.5), hi: Math.min(1, q(.9)), acima: false }; }
+    var med = Math.min(100 / k, DOSE.a * Math.pow(k, -DOSE.b)), cdf = function (x) { return Phi((Math.log(x) - Math.log(med)) / DOSE.s); };
+    var tt = Math.min(teto || 1e9, 100 / k), pi = piso && piso < tt ? piso : 0, FU = cdf(tt), FL = pi ? cdf(pi) : 0, den = Math.max(1e-6, FU - FL);
+    q = function (f) { return Math.exp(Math.log(med) + DOSE.s * PhiInv(Math.min(.9999, Math.max(.0001, FL + f * den)))); };
+    return { lo: q(.1), md: q(.5), hi: q(.9), acima: true };
+  }
+  // Bandas desenhadas na lista do produto: 0 = provavelmente mais de 5%; 1 = entre 1% e 5%; 2 = menos de 1%; -1 = sem faixa
+  // (bloco de ativos de remédio de balcão, que vem fora de ordem). Quem declara a porcentagem entra pela declarada.
+  // Conferido nas 558 porcentagens declaradas (explora_bandas.js): 84% caem na banda da posição e 99% na banda ou na vizinha.
+  // Com cortes em 10%, 3% e 1% o acerto cai para 71%, por isso são só três bandas.
+  var BANDA_CORTE = 5;
+  function bandas(slugs, dec, M) {
+    var out = [], i, k, v, acima, md;
+    for (i = 0; i < slugs.length; i++) { k = i + 1; v = dec[slugs[i]]; acima = M.linha < 0 ? k <= 13 : k < M.linha;
+      if (i <= M.ini) out.push(-1);
+      else if (v) out.push(v >= BANDA_CORTE ? 0 : v >= 1 ? 1 : 2);
+      else if (!acima) out.push(2);
+      else if (i === 0) out.push(0);
+      else { md = faixa(k, M.linha, M.teto[i], M.piso[i]).md; if (M.linha > 0) md = Math.max(1, md); out.push(md >= BANDA_CORTE ? 0 : 1); } }
+    return out;
+  }
   function declaradaNoNome(nome, slug, familia) {
     var t = NO_NOME[slug] || NO_NOME_FAMILIA[familia]; if (!t) return null;
     var m = new RegExp('(\\d+(?:[.,]\\d+)?)\\s*%\\s*(?:' + t + ')\\b|\\b(?:' + t + ')[a-z\\s]{0,16}?(\\d+(?:[.,]\\d+)?)\\s*%', 'i').exec(nome);
@@ -112,26 +153,40 @@
   function cria(familias) {
     var porSlug = {};
     familias.forEach(function (F, fi) { F.formas.forEach(function (f, k) { (f.slugs || []).forEach(function (s) { (porSlug[s] || (porSlug[s] = [])).push([fi, k]); }); }); });
-    // uma categoria só entra se todas as famílias dos seus grupos têm notas: sem isso a nota sairia pela metade
+    // uma categoria só entra se todas as famílias dela têm notas: sem isso a nota sairia pela metade
     var tem = {}; familias.forEach(function (F) { tem[F.id] = 1; });
-    var ativas = CATEGORIAS.filter(function (C) { return C.pilares.every(function (P) { return P.familias.every(function (id) { return tem[id]; }); }); });
-    var pilarDe = {}; ativas.forEach(function (C) { C.pilares.forEach(function (P) { P.familias.forEach(function (id) { (pilarDe[id] || (pilarDe[id] = [])).push(C.id + '/' + P.id); }); }); });
+    var famsDe = function (C) { return C.familias || [].concat.apply([], C.pilares.map(function (P) { return P.familias; })); };
+    var ativas = CATEGORIAS.filter(function (C) { return famsDe(C).every(function (id) { return tem[id]; }); });
+    // pilares de uma forma: nas categorias por família (hidratar), o pilar da família; nas categorias por caminho, o caminho da forma
+    var pilarFam = {}, catsCam = {};
+    ativas.forEach(function (C) {
+      if (C.caminhos) C.familias.forEach(function (id) { (catsCam[id] || (catsCam[id] = [])).push(C); });
+      else C.pilares.forEach(function (P) { P.familias.forEach(function (id) { (pilarFam[id] || (pilarFam[id] = [])).push(C.id + '/' + P.id); }); }); });
+    function chaves(F, f) {
+      var l = (pilarFam[F.id] || []).slice();
+      (catsCam[F.id] || []).forEach(function (C) { var m = f.mec && f.mec[C.id]; if (m && C.pilares.some(function (P) { return P.id === m; })) l.push(C.id + '/' + m); });
+      return l;
+    }
 
-    // slugs: lista do rótulo em ordem; conc: { slug: % declarada }; devolve null se o tipo não recebe nota
-    // semOrdem: a lista não está em ordem de quantidade (rótulo em ordem alfabética); aí só a porcentagem declarada diz a dose
-    function avalia(slugs, conc, nome, tipo, semOrdem) {
-      if (tipo && SEM_NOTA.indexOf(tipo) >= 0) return null;
-      var pil = {}, nForm = {}, dec = {}, k;
-      // porcentagens declaradas: as do rótulo e as do nome do produto. "25% Vitamin C" no nome pode ser a soma de várias
-      // formas, por isso o padrão da família só vale quando a lista tem uma única forma dela.
+    // porcentagens declaradas: as do rótulo e as do nome do produto. "25% Vitamin C" no nome pode ser a soma de várias
+    // formas, por isso o padrão da família só vale quando a lista tem uma única forma dela.
+    function declara(slugs, conc, nome) {
+      var nForm = {}, dec = {}, k;
       slugs.forEach(function (s) { (porSlug[s] || []).forEach(function (r) { var id = familias[r[0]].id; (nForm[id] || (nForm[id] = {}))[r[1]] = 1; }); });
       for (k in (conc || {})) if (conc[k] > 0) dec[k] = +conc[k];
       slugs.forEach(function (s) { if (dec[s]) return; var fam = null; (porSlug[s] || []).forEach(function (r) { var id = familias[r[0]].id; if (NO_NOME_FAMILIA[id] && Object.keys(nForm[id]).length === 1) fam = id; });
         var v = declaradaNoNome(nome || '', s, fam); if (v) dec[s] = v; });
+      return dec;
+    }
+    // para a lista do produto: as declaradas, os marcos e a banda de cada posição
+    function doses(slugs, conc, nome) { var dec = declara(slugs, conc, nome), M = marcos(slugs, dec); return { dec: dec, M: M, bandas: bandas(slugs, dec, M) }; }
+    function avalia(slugs, conc, nome, tipo, semOrdem) {
+      if (tipo && SEM_NOTA.indexOf(tipo) >= 0) return null;
+      var pil = {}, dec = declara(slugs, conc, nome);
       var M = semOrdem ? { linha: -1, teto: [], piso: [], tetoPor: [], pisoPor: [] } : marcos(slugs, dec), linha = M.linha;
       slugs.forEach(function (s, i) {
         (porSlug[s] || []).forEach(function (r) {
-          var F = familias[r[0]], f = F.formas[r[1]], cps = pilarDe[F.id]; if (!cps) return;
+          var F = familias[r[0]], f = F.formas[r[1]], cps = chaves(F, f); if (!cps.length) return;
           var decl = dec[s] || null;
           var ev = f.e != null ? f.e : f.evidencia, semProva = ev === 1;   // sem nenhum dado positivo em pessoas: aparece, mas não soma
           var fd = semProva ? 0 : semOrdem && !decl ? .3 : fatorDose(i + 1, linha, f.dose == null ? null : f.dose, decl, M.teto[i], M.piso[i]);
@@ -155,22 +210,23 @@
           det.forEach(function (d) { var v = d.nota / 10 * d.fd; d.soma = Math.round(resto * v * 100) / 10; resto *= 1 - v; });
           ps[P.id] = { nota: Math.round(100 * (1 - resto)) / 10, det: det };
         });
-        saida[C.id] = { nota: tem ? combina(C, ps) : null, pilares: ps };
+        saida[C.id] = { nota: tem ? combina(C, ps) : null, pilares: ps, caminhos: C.caminhos ? C.pilares.filter(function (P) { return ps[P.id].nota >= 1; }).length : 0 };
       });
       return saida;
     }
-    return { avalia: avalia, categorias: ativas };
+    return { avalia: avalia, doses: doses, categorias: ativas };
   }
 
   // Junta os pilares de uma categoria.
   // Hidratar: puxar água e segurar a água são trabalhos diferentes e um não substitui o outro, então a base é a média
   // dos dois; repor a barreira entra como acréscimo sobre o que falta para 10.
-  // Nas outras categorias os pilares fazem o mesmo trabalho por caminhos diferentes, então somam com retorno decrescente:
-  // cada pilar soma sobre o que falta para 10.
+  // Manchas, acne e antissinais: cada pilar é um caminho de ação. Dentro do caminho, os ingredientes somam com retorno
+  // decrescente. Entre caminhos também, mas em manchas e acne cada caminho entra com o teto da categoria: um caminho sozinho,
+  // por mais forte, não passa de 7; dois caminhos fortes chegam a 9,1; três, a 9,7.
   function combina(C, ps) {
     var r1 = function (v) { return Math.round(v * 10) / 10; };
     if (C.id === 'hidratar') { var base = (ps.umectar.nota + ps.selar.nota) / 2; return r1(base + (10 - base) * ps.reparar.nota / 10 * .5); }
-    var resto = 1; C.pilares.forEach(function (P) { resto *= 1 - ps[P.id].nota / 10; });
+    var resto = 1, teto = C.teto || 1; C.pilares.forEach(function (P) { resto *= 1 - teto * ps[P.id].nota / 10; });
     return r1(10 * (1 - resto));
   }
 
@@ -210,6 +266,6 @@
     return { avalia: avalia, de10: de10 };
   }
 
-  var api = { criaLimpeza: criaLimpeza, cria: cria, notaDe: notaDe, notaGeral: notaGeral, fatorDose: fatorDose, declaradaNoNome: declaradaNoNome, marcos: marcos, eMarco1: eMarco1, CATEGORIAS: CATEGORIAS, SEM_NOTA: SEM_NOTA, TETO1: MARCO1, TETO_LEGAL: TETO_LEGAL, DOSE: DOSE };
+  var api = { faixa: faixa, bandas: bandas, criaLimpeza: criaLimpeza, cria: cria, notaDe: notaDe, notaGeral: notaGeral, fatorDose: fatorDose, declaradaNoNome: declaradaNoNome, marcos: marcos, eMarco1: eMarco1, CATEGORIAS: CATEGORIAS, TETO_CAMINHO: TETO_CAMINHO, SEM_NOTA: SEM_NOTA, TETO1: MARCO1, TETO_LEGAL: TETO_LEGAL, DOSE: DOSE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.NotaFormula = api;
 })(typeof window !== 'undefined' ? window : this);

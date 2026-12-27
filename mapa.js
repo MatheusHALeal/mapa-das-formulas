@@ -44,7 +44,7 @@
   // estabilidade e tolerância não baixam a nota: viram avisos ao lado do ingrediente
   const cuidados = f => [f.s <= 2 ? 'instável na fórmula' : '', f.t === 1 ? 'tem limite por lei em algum mercado' : f.t === 2 ? 'há relatos de alergia' : ''].filter(Boolean);
   const juntaE = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1];
-  const usoFam = id => MOTOR ? MOTOR.categorias.filter(C => C.pilares.some(P => P.familias.includes(id))).map(C => C.nome.toLowerCase()) : [];
+  const catsFam = id => MOTOR ? MOTOR.categorias.filter(C => (C.familias || C.pilares.flatMap(P => P.familias)).includes(id)) : [], usoFam = id => catsFam(id).map(C => C.nome.toLowerCase());
   // linha de nota que abre o detalhe: nome, número, barra e uma frase; serve ao produto e ao ingrediente
   const linhaNota = (grupo, nome, nota, frase, abrir, aberto) => `<details class="nf" name="${grupo}"${aberto ? ' open' : ''}><summary><span class="nfN">${nome}</span><b>${fmt(nota, 1)}</b><i class="nfB" style="--w:${Math.round(nota * 10)}%"></i><small data-a="${abrir}">${frase}</small></summary><div class="nfD">`;
   function blocoNota(g) { const rs = (NOTA.get(g) || []).slice().sort((a, b) => D.notas[b[0]].formas[b[1]].nota - D.notas[a[0]].formas[a[1]].nota); if (!rs.length) return '';
@@ -53,6 +53,8 @@
       h += linhaNota('nfi', uso.length ? 'Para ' + esc(juntaE(uso)) : esc(F.familia), f.nota, `${esc(F.familia)} · ${esc(f.nome)}`, 'ver detalhes', rs.length === 1);
       const crit = l => '<div class="crit">' + l.map(([c, t]) => `<div><span>${t}</span>${pontos(f[c])}</div>`).join('') + '</div>', cu = cuidados(f);
       h += '<p class="pc"><strong>O que entra na nota</strong></p>' + crit(CRIT.slice(0, 2)) + '<p class="pc"><strong>Cuidados, que não entram na nota</strong></p>' + crit(CRIT.slice(2)) + (cu.length ? `<p class="plR">${cu.map(x => x[0].toUpperCase() + x.slice(1)).join('. ')}.</p>` : '');
+      { const cam = catsFam(F.id).filter(C => C.caminhos && f.mec && f.mec[C.id]).map(C => { const P = C.pilares.find(P => P.id === f.mec[C.id]); return P ? `<li><strong>${esc(P.nome)}</strong>${catsFam(F.id).filter(C => C.caminhos).length > 1 ? ' (' + esc(C.nome.toLowerCase()) + ')' : ''}${f.mecF && f.mecF[C.id] ? ': ' + esc(f.mecF[C.id]) : ''}</li>` : ''; }).join('');
+        if (cam) h += '<p class="pc"><strong>Por qual caminho age</strong></p><ul class="pcl">' + cam + '</ul>'; }
       if (f.pros.length) h += '<p class="pc"><strong>A favor</strong></p><ul class="pcl">' + f.pros.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
       if (f.contras.length) h += '<p class="pc"><strong>Contra</strong></p><ul class="pcl">' + f.contras.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
       if (f.custo) h += `<p class="dica">Custo: ${esc(f.custo)}</p>`;
@@ -76,7 +78,11 @@
   function comoJunta(C, c) { const ps = c.pilares;
     if (C.id === 'hidratar') { const base = (ps.umectar.nota + ps.selar.nota) / 2, extra = Math.round((c.nota - base) * 10) / 10;
       return `É a média de puxar água (${fmt(ps.umectar.nota, 1)}) e segurar a água (${fmt(ps.selar.nota, 1)})${extra >= .1 ? `, mais ${fmt(extra, 1)} por repor a barreira` : ''}.`; }
-    return C.pilares.filter(P => ps[P.id].nota > 0).length > 1 ? 'Os grupos somam: o maior conta inteiro, e cada outro soma só sobre o que falta para 10.' : ''; }
+    const at = C.pilares.filter(P => ps[P.id].nota >= 1), teto = fmt(10 * (C.teto || 1), 0);
+    if (!at.length) return '';
+    if (!(C.teto < 1)) return at.length > 1 ? `Esta fórmula age por ${at.length} caminhos: ${esc(juntaE(at.map(P => P.curto)))}. O maior conta inteiro, e cada outro soma só sobre o que falta para 10.` : '';
+    return at.length === 1 ? `Esta fórmula age por um caminho só: ${esc(at[0].curto)}. Um caminho sozinho, por mais forte que seja, chega no máximo a ${teto}: para ${esc(C.nome.toLowerCase())}, os estudos mostram que combinar ativos de caminhos diferentes rende mais que um ativo sozinho.`
+      : `Esta fórmula age por ${at.length} caminhos: ${esc(juntaE(at.map(P => P.curto)))}. Cada caminho sozinho chega no máximo a ${teto}; juntos, cada um soma sobre o que falta para 10.`; }
   // por que a chance de dose é a que é: o marco que limita o ingrediente (só quando ele pesa na conta)
   const NOME_SLUG = new Map(ING.map(I => [I.s, I.n])); (D.notas || []).forEach(F => F.formas.forEach(f => f.slugs.forEach(s => NOME_SLUG.set(s, f.nome.split(' (')[0].toLowerCase()))));
   const nomeIng = s => esc(NOME_SLUG.get(s) || s), pc = v => fmt(v, v % 1 ? 1 : 0) + '%';
@@ -150,7 +156,7 @@
         if (baixa.length) h += `<p class="plR">Dose provável baixa demais para contar: ${nomes(baixa)}.</p>`;
         if (semP.length) h += `<p class="plR">Ainda sem prova em pessoas: ${nomes(semP)}.</p>`;
         h += '</div>'; });
-      if (vazios.length) h += `<p class="plR plV">Sem ingrediente com nota: ${esc(vazios.join(', '))}.</p>`;
+      if (vazios.length) h += `<p class="plR plV">${C.caminhos ? 'Caminhos que esta fórmula não usa' : 'Sem ingrediente com nota'}: ${esc(vazios.join(', '))}.</p>`;
       if (C.id === 'acne') h += '<p class="plR plV">Acne moderada ou grave se trata com médico: os remédios mais comprovados não são cosméticos.</p>';
       if (C.id === 'antissinais' && D.tipos[n.t] === 'Protetor solar') h += '<p class="plR plV">Este é um protetor solar. O filtro é o antissinais mais comprovado que existe, e não entra nesta nota.</p>';
       h += '</div></details>'; });
@@ -485,7 +491,13 @@
     h += blocoLimpeza(n);
     h += blocoSensivel(n);
     h += '<h4>Fórmulas mais parecidas</h4><div class="viz">' + n.v.map(([q, s]) => linhaProd(q, `${fmt(s / 100, 2)}<small>${palavra(s / 100)}</small>${precoLista(q)}`)).join('') + '</div>' + (n.v.some(([q]) => PRE.has(q)) ? '<p class="dica">O valor em reais é o preço do produto na loja brasileira onde ele sai mais barato, com o tamanho da embalagem ao lado.</p>' : '');
-    h += '<h4>Ingredientes, na ordem do rótulo</h4><p class="dica">Quem vem primeiro entra em maior quantidade. Não conhece um nome? Toque nele.</p><div class="lista">' + n.l.map((g, k) => { const I = ING[g], f = fnPT(I)[0] || ''; return (k === n.l1 && k > 0 ? '<div class="l1">daqui para baixo, provavelmente menos de 1% da fórmula cada</div>' : '') + `<button type="button" class="li" data-g="${g}" style="--wn:${peso(k).toFixed(3)}"><span class="p">${k + 1}</span><span class="nm">${esc(I.n)}${ap(g)}</span><span class="fn" title="${esc(FUNCEX[f] || '')}">${esc(f)}${I.av ? `<span class="av">${AVAL[I.av]}</span>` : ''}</span></button>`; }).join('') + '</div>';
+    // faixas prováveis de quantidade: três bandas (mais de 5%, de 1% a 5%, menos de 1%), pela posição, pela linha do 1% e pelos marcos
+    const semOrd = !!(n.sus & (D.semOrdem || 0)), DS = MOTOR && !semOrd ? MOTOR.doses(n.l.map(g => ING[g].s), CONC.get(n.i) || {}, n.n) : null, temLinha = DS && DS.M.linha > 0;
+    const BANDA = ['provavelmente mais de 5% da fórmula cada', 'daqui para baixo, provavelmente entre 1% e 5% cada', temLinha ? 'daqui para baixo, provavelmente menos de 1% cada' : 'daqui para baixo, quantidades pequenas (esta lista não tem um marco do 1%)'];
+    let bAtual = -1;
+    h += `<h4>Ingredientes, na ordem do rótulo</h4><p class="dica">Quem vem primeiro entra em maior quantidade. ${DS ? 'As linhas tracejadas dividem a lista em faixas prováveis de quantidade. ' : ''}Não conhece um nome? Toque nele.</p><div class="lista">` + n.l.map((g, k) => { const I = ING[g], f = fnPT(I)[0] || '', b = DS ? DS.bandas[k] : -1, dc = DS ? DS.dec[I.s] : 0; let div = '';
+      if (b > bAtual) { bAtual = b; div = `<div class="l1${b === 0 ? ' b0' : ''}">${BANDA[b]}</div>`; }
+      return div + `<button type="button" class="li" data-g="${g}" style="--wn:${peso(k).toFixed(3)}"><span class="p">${k + 1}</span><span class="nm">${esc(I.n)}${ap(g)}${dc ? ` <small class="dec" title="porcentagem declarada pela marca">${fmt(dc, dc < 10 && dc % 1 ? (dc * 10 % 1 ? 2 : 1) : 0)}%</small>` : ''}</span><span class="fn" title="${esc(FUNCEX[f] || '')}">${esc(f)}${I.av ? `<span class="av">${AVAL[I.av]}</span>` : ''}</span></button>`; }).join('') + '</div>';
     return h; }
   function perfilIngrediente(g) { const I = ING[g], oc = inv()[g], n = oc.length, pos = oc.map(o => o[1] + 1).sort((a, b) => a - b), base = n / N > .5;
     const acima = oc.filter(([i, k]) => NOS[i].l1 < 0 || k < NOS[i].l1).length;
