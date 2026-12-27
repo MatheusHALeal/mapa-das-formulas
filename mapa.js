@@ -169,7 +169,7 @@
       if (C.id === 'antissinais' && D.tipos[n.t] === 'Protetor solar') h += '<p class="plR plV">Este é um protetor solar. O filtro é o antissinais mais comprovado que existe, e não entra nesta nota.</p>';
       if (C.id === 'acalmar') { const t = [n.sb & 1 && 'perfume', n.sb & 2 && 'alérgeno de perfume', n.sb & 4 && 'conservante que mais dá alergia', n.sb & 8 && 'conservante que libera formol'].filter(Boolean);
         if (t.length) h += `<p class="plR plV">Atenção se a sua pele é sensível: esta fórmula também tem ${esc(juntaE(t))}. A nota não desconta isso; o quadro de pele sensível mostra.</p>`;
-        h += '<p class="plR plV">Rosácea, dermatite e coceira que não passa se tratam com médico.</p>'; }
+        h += '<p class="plR plV">Alguns cremes para dermatite foram testados inteiros. A nota só soma ingredientes e pode ficar abaixo do que o creme merece.</p><p class="plR plV">Rosácea, dermatite e coceira que não passa se tratam com médico.</p>'; }
       h += '</div></details>'; });
     h += '</div>';
     const rem = n.l.map(g => ING[g].s).filter(s => REMEDIO[s]); if (rem.length) h += `<p class="dica">Contém ${esc(juntaE(rem.map(s => REMEDIO[s])))}, que é remédio: as notas daqui só cobrem ingredientes cosméticos.</p>`;
