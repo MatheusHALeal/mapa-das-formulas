@@ -107,6 +107,15 @@
       { id: 'inflamacao', nome: 'Reduz a inflamação e a vermelhidão', curto: 'reduzir a inflamação' },
       { id: 'nervo', nome: 'Diminui o sinal de ardor e coceira', curto: 'diminuir o ardor e a coceira' },
       { id: 'barreira', nome: 'Refaz a barreira da pele', curto: 'refazer a barreira' }] },
+    // Textura: aspereza, superfície irregular e poro aparente. Rugas, manchas e lesões de acne não contam (têm nota própria). Não
+    // achamos ensaio que compare esfoliante e retinoide juntos contra cada um sozinho; o teto vem da força da prova, como em
+    // antissinais. Regra fixada antes das fichas: só conta inteiro o caminho que tem ingrediente com evidência 4 ou 5 no consenso
+    // (deu soltar células mortas, pelo ácido lático, e alisar sem esfoliar, pela niacinamida e pela vitamina C).
+    { id: 'textura', nome: 'Textura', caminhos: true, teto: TETO_CAMINHO, familias: ['textura'], pilares: [
+      { id: 'esfolia', nome: 'Solta as células mortas da superfície', curto: 'soltar as células mortas', teto: 1 },
+      { id: 'retinoide', nome: 'Retinoide: acelera a renovação', curto: 'acelerar a renovação com retinoide' },
+      { id: 'poro', nome: 'Reduz o que deixa o poro aparente', curto: 'reduzir o que deixa o poro aparente' },
+      { id: 'estrutura', nome: 'Alisa sem esfoliar', curto: 'alisar sem esfoliar', teto: 1 }] },
   ];
 
   // Nota do ingrediente (0 a 10): só eficácia, isto é, prova em pessoas e chegada à pele, com os pesos da régua (prova pesa o dobro).
