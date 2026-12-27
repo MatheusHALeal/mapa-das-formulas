@@ -11,7 +11,7 @@
   try { D = await fetch('rede.json').then(r => r.json()); }
   catch (e) { $('#figCount').textContent = 'não foi possível carregar os dados'; return; }
 
-  const NOS = D.nos.map((a, i) => ({ i, s: a[0], n: a[1], m: a[2], t: a[3], c: a[4], x: a[5], y: a[6], v: a[7], l: a[8], rep: a[9], fr: a[10], al: a[11], ik: a[12], mk: a[13] || 0, outros: a[14] || [], rf: a[15] || 0, fs: a[16] || 0, rs: a[17] || [], vc: a[18] || null, tx: a[19] ?? -1, ano: a[20] || 0, irm: a[21] || [], p100: a[22] || 0, pr: a[23] || 0, nh: a[24] ?? -1, nm: a[25] ?? -1, na: a[26] ?? -1, ns: a[27] ?? -1, sus: a[28] || 0, susN: a[29] || '', sb: a[30] || 0, nl: a[31] ?? -1, g: D.marcas[a[2]].g, q: a[8].length }));
+  const NOS = D.nos.map((a, i) => ({ i, s: a[0], n: a[1], m: a[2], t: a[3], c: a[4], x: a[5], y: a[6], v: a[7], l: a[8], rep: a[9], fr: a[10], al: a[11], ik: a[12], mk: a[13] || 0, outros: a[14] || [], rf: a[15] || 0, fs: a[16] || 0, rs: a[17] || [], vc: a[18] || null, tx: a[19] ?? -1, ano: a[20] || 0, irm: a[21] || [], p100: a[22] || 0, pr: a[23] || 0, nh: a[24] ?? -1, nm: a[25] ?? -1, na: a[26] ?? -1, ns: a[27] ?? -1, sus: a[28] || 0, susN: a[29] || '', sb: a[30] || 0, nl: a[31] ?? -1, dp: a[32] || [], g: D.marcas[a[2]].g, q: a[8].length }));
   const ING = D.ing.map(a => ({ n: a[0], f: a[1], av: a[2], irr: a[3], com: a[4], df: a[5], s: a[6], rg: a[7] ?? -1, ex: a[8] || '', se: a[9] || 0 }));
   const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   // preços no Brasil (quando a análise os traz): ofertas por fórmula e preço típico de quem leva cada ingrediente
@@ -474,7 +474,14 @@
     if (n.irm.length) h += `<p class="orig-v">Outras versões deste produto no mapa <span>(o número diz quanto cada uma se parece com esta, de 0 a 1)</span></p><div class="viz">` + n.irm.map(([q, s]) => linhaProd(q, `${fmt(s / 100, 2)}<small>${esc(origem(NOS[q]).curto)}</small>`)).join('') + '</div>';
     return h + '</div>'; }
   const fnPT = I => I.f.map(f => FUNC[D.funcoes[f]] || D.funcoes[f]);
-  const linhaProd = (q, extra) => { const n = NOS[q]; return `<button type="button" class="lp" data-p="${q}">${foto(q, 38)}<span><small>${esc(D.marcas[n.m].nome)}</small><span>${esc(n.n)}</span></span><b>${extra}</b></button>`; };
+  const linhaProd = (q, extra, sub) => { const n = NOS[q]; return `<button type="button" class="lp" data-p="${q}">${foto(q, 38)}<span><small>${esc(D.marcas[n.m].nome)}</small><span>${esc(n.n)}</span>${sub ? `<em class="lps">${sub}</em>` : ''}</span><b>${extra}</b></button>`; };
+  // provável dupe: o porquê (lista ou ativos) e o que ajuda a ler o par (mesmo grupo dono, dose diferente, preço por 100 ml ou g)
+  const dupeSub = (n, [q, s, tipo, dif]) => { const o = NOS[q], l = [], da = D.marcas[n.m].dono, db = D.marcas[o.m].dono;
+    if (da && da === db) l.push('as duas marcas são do mesmo grupo: ' + esc(da));
+    if (dif) l.push('as notas das duas diferem em alguma categoria');
+    if (n.p100 > 0 && o.p100 > 0 && Math.abs(o.p100 - n.p100) / n.p100 >= .15) l.push(o.p100 < n.p100 ? `${fmt(Math.round(100 * (1 - o.p100 / n.p100)))}% mais barato por 100 ml ou g` : `${fmt(Math.round(100 * (o.p100 / n.p100 - 1)))}% mais caro por 100 ml ou g`);
+    return l.join(' · '); };
+  const dupeRot = ([, s, tipo]) => tipo === 1 ? (s >= 90 ? 'lista quase idêntica' : 'lista muito parecida') : 'mesmos ativos, base parecida';
   const precoLista = q => { const of = PRE.get(q); if (!of) return ''; const o = of.slice().sort((x, y) => (y[5] ? 1 : 0) - (x[5] ? 1 : 0) || x[0] - y[0])[0]; return `<small class="pz">${reais(o[0])}${o[1] ? ` · ${fmt(o[1], o[1] % 1 ? 1 : 0)} ${o[2]}` : ''}</small>`; };
   function blocoPreco(n) { const of = PRE.get(n.i); if (!of) return ''; const P = D.precos;
     return '<div class="orig preco"><p class="orig-t">Preço no Brasil</p>' + of.map(o => `<p class="pr-l"><b>${reais(o[0])}</b>${o[1] ? `<span>${fmt(o[1], o[1] % 1 ? 1 : 0)} ${o[2]} · ${reais(o[0] / o[1] * 100)} por 100 ${o[2]}</span>` : ''}${o[5] ? '' : '<em>sem estoque na consulta</em>'}<a href="${esc(o[4])}" target="_blank" rel="noopener">${esc((P.lojas && P.lojas[o[6]]) || P.loja)}: ${esc(o[3])}</a></p>`).join('')
@@ -490,7 +497,10 @@
     h += blocoNotas(n);
     h += blocoLimpeza(n);
     h += blocoSensivel(n);
-    h += '<h4>Fórmulas mais parecidas</h4><div class="viz">' + n.v.map(([q, s]) => linhaProd(q, `${fmt(s / 100, 2)}<small>${palavra(s / 100)}</small>${precoLista(q)}`)).join('') + '</div>' + (n.v.some(([q]) => PRE.has(q)) ? '<p class="dica">O valor em reais é o preço do produto na loja brasileira onde ele sai mais barato, com o tamanho da embalagem ao lado.</p>' : '');
+    if (n.dp.length) h += '<h4>Prováveis dupes em outras marcas</h4><div class="viz dup">' + n.dp.map(d => linhaProd(d[0], `${fmt(d[1] / 100, 2)}<small>${dupeRot(d)}</small>${precoLista(d[0])}`, dupeSub(n, d))).join('') + '</div><p class="dica">Dupe, aqui, é um produto de outra marca com a lista de ingredientes muito parecida, ou com os mesmos ativos e nota próxima numa base parecida. O número vai de 0 a 1 e mede o quanto as duas listas coincidem. Não garante a mesma textura nem o mesmo resultado na pele: o rótulo não traz as quantidades exatas.</p>';
+    const vz = n.v.filter(([q]) => !n.dp.some(d => d[0] === q));
+    if (vz.length) h += `<h4>${n.dp.length ? 'Outras fórmulas parecidas' : 'Fórmulas mais parecidas'}</h4><div class="viz">` + vz.map(([q, s]) => linhaProd(q, `${fmt(s / 100, 2)}<small>${palavra(s / 100)}</small>${precoLista(q)}`)).join('') + '</div>';
+    h += (n.v.some(([q]) => PRE.has(q)) || n.dp.some(([q]) => PRE.has(q)) ? '<p class="dica">O valor em reais é o preço do produto na loja brasileira onde ele sai mais barato, com o tamanho da embalagem ao lado.</p>' : '');
     // faixas prováveis de quantidade: três bandas (mais de 5%, de 1% a 5%, menos de 1%), pela posição, pela linha do 1% e pelos marcos
     const semOrd = !!(n.sus & (D.semOrdem || 0)), DS = MOTOR && !semOrd ? MOTOR.doses(n.l.map(g => ING[g].s), CONC.get(n.i) || {}, n.n) : null, temLinha = DS && DS.M.linha > 0;
     const BANDA = ['provavelmente mais de 5% da fórmula cada', 'daqui para baixo, provavelmente entre 1% e 5% cada', temLinha ? 'daqui para baixo, provavelmente menos de 1% cada' : 'daqui para baixo, quantidades pequenas (esta lista não tem um marco do 1%)'];
