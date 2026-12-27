@@ -71,7 +71,7 @@
       h += '</div></details>'; });
     return h + '</div><p class="dica">A nota mede eficácia e vale para o ingrediente, não para o produto: no frasco, tudo depende da dose.</p>'; }
   // nota da fórmula por categoria: a conta é a de nota.js, a mesma que gerou os números do mapa
-  const NF = window.NotaFormula, MOTOR = NF && D.notas ? NF.cria(D.notas) : null, CONC = new Map(D.concDecl || []), ALEG = new Map(D.alegadas || []);
+  const NF = window.NotaFormula, MOTOR = NF && D.notas ? NF.cria(D.notas) : null, CONC = new Map(D.concDecl || []), ALEG = new Map(D.alegadas || []), VERS = new Map(((D.versoes || {}).itens || []).map(v => [v[0], v]));
   // a frase ao lado da nota situa a fórmula no catálogo (faixas calculadas na análise), sem prometer resultado
   const FAIXA = new Map((D.resumoNotas || []).map(r => [r.id, r]));
   const FRASE = (cat, v) => { const q = FAIXA.get(cat); if (!q) return ''; return v >= q.q90 ? 'entre as 10% mais altas do catálogo' : v >= q.q75 ? 'no quarto de cima do catálogo' : v >= q.q50 ? 'na metade de cima do catálogo' : v >= q.q25 ? 'na metade de baixo do catálogo' : 'entre as mais baixas do catálogo'; };
@@ -513,9 +513,21 @@
       `Esta mesma lista foi cadastrada ${n.rep} vezes, em rótulos escritos de jeitos diferentes. É sinal de que a mesma receita circula em mais de um mercado.`][n.mk];
     return { curto, titulo, pista, br: br && n.mk === 2, ano: n.ano }; }
   function origemLinha(n) { const o = origem(n); return o.curto + (o.ano ? ' · lista de ' + o.ano : ''); }
+  // a mesma fórmula com outra lista no Open Beauty Facts: o que muda, e a outra lista inteira para comparar com o frasco
+  const PAIS = { brazil: 'no Brasil', 'united-states': 'nos Estados Unidos', canada: 'no Canadá', france: 'na França', germany: 'na Alemanha', belgium: 'na Bélgica', 'united-kingdom': 'no Reino Unido', italy: 'na Itália', switzerland: 'na Suíça', greece: 'na Grécia', croatia: 'na Croácia', australia: 'na Austrália', india: 'na Índia', morocco: 'no Marrocos', iceland: 'na Islândia' };
+  const eLista = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1];
+  function blocoVersao(n) { const v = VERS.get(n.i); if (!v) return ''; const [, nome, cod, paises, l] = v, nm = x => typeof x === 'number' ? ING[x].n : x;
+    const la = l.filter(x => !n.l.includes(x)), aqui = n.l.filter(x => !l.includes(x)), comum = l.length - la.length, onde = eLista(paises.map(p => PAIS[p]).filter(Boolean));
+    const alguns = a => a.slice(0, 5).map(x => esc(nm(x))).join(', ') + (a.length > 5 ? ` e mais ${a.length - 5}` : '');
+    return `<div class="vers"><p class="orig-v">Outra fonte traz uma lista diferente</p>
+      <p>No Open Beauty Facts, uma base aberta feita por consumidores, o produto “${esc(nome)}” está registrado como vendido <strong>${onde}</strong>. As duas listas têm ${comum} ingrediente${comum === 1 ? '' : 's'} em comum.</p>
+      <p><strong>Só lá (${la.length}):</strong> ${alguns(la)}.</p><p><strong>Só aqui (${aqui.length}):</strong> ${alguns(aqui)}.</p>
+      <details><summary>Ver a outra lista inteira</summary><p>${l.map(x => n.l.includes(x) ? esc(nm(x)) : `<b>${esc(nm(x))}</b>`).join(', ')}.</p><p class="dica">Em negrito, o que não está na lista daqui.</p></details>
+      <p>Pode ser a receita de outro país, uma fórmula mais nova ou mais antiga, ou um erro de cadastro. As notas desta ficha usam só a lista daqui. <a href="https://world.openbeautyfacts.org/product/${encodeURIComponent(cod)}" target="_blank" rel="noopener">Abrir no Open Beauty Facts</a></p></div>`; }
   function blocoOrigem(n) { const o = origem(n);
     let h = `<div class="orig"><span class="micro">De onde é esta lista</span><p class="orig-t">${o.titulo}${o.ano ? `<span>Lista cadastrada em ${o.ano}</span>` : ''}</p><p>${o.pista}</p>`;
     h += `<p>${o.br ? '' : '<strong>A versão vendida no Brasil pode ter outra receita.</strong> '}Quem cadastrou a lista no site não informou onde comprou o frasco${o.ano ? `, e a marca pode ter mudado a fórmula depois de ${o.ano}` : ''}. Na dúvida, compare com a lista do frasco que você tem em mãos.</p>`;
+    h += blocoVersao(n);
     if (n.irm.length) h += `<p class="orig-v">Outras versões deste produto no mapa <span>(o número diz quanto cada uma se parece com esta, de 0 a 1)</span></p><div class="viz">` + n.irm.map(([q, s]) => linhaProd(q, `${fmt(s / 100, 2)}<small>${esc(origem(NOS[q]).curto)}</small>`)).join('') + '</div>';
     return h + '</div>'; }
   const fnPT = I => I.f.map(f => FUNC[D.funcoes[f]] || D.funcoes[f]);
