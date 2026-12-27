@@ -394,9 +394,8 @@
       <button type="button" data-mapa-tx="${k}">Ver no mapa</button></article>`).join('');
     $('#texNota').textContent = 'Como lemos isso: a textura vem do nome do produto (por exemplo, "toner", "serum", "cream"), só entre os que ficam na pele; limpadores e protetores ficaram de fora. As porcentagens de água e de óleo somam o peso das posições dos ingredientes de cada tipo na lista, não a quantidade real, que as marcas não publicam. "Ativo conhecido" é um ingrediente que o site de origem classifica como clareador, esfoliante, antiacne ou comunicador celular.'; }
   else $('#texturas').hidden = true;
-  // A história corre em trechos. Depois de um passo com `pausa`, entram os blocos de página inteira daquele capítulo
-  // (a entrevista depois da rotina, a rede das marcas depois de "quem escreve a receita"...) e a história retoma em outro trecho.
-  // O palco é um só: ele muda de trecho junto com o passo ativo.
+  // A história é contínua e mora na aba "A história". Os blocos de página inteira (rotina, texturas, marcas, lei) ficam em
+  // outras abas, e os passos levam a eles por link. O código de `pausa` (blocos no meio da história) segue aqui, sem uso.
   let trecho = $('#historia'), stepsEl = $('#steps');
   HIST.passos.forEach((p, k) => { const s = document.createElement('section'); s.className = 'step'; s.dataset.k = k; s.innerHTML = `<div class="card"><span class="micro">N° ${String(k + 1).padStart(2, '0')} · ${esc(p.ato)}</span><h2>${p.h}</h2>${p.html}</div>`; stepsEl.appendChild(s);
     if (p.pausa && k < HIST.passos.length - 1) { let ant = trecho; p.pausa.map(id => document.getElementById(id)).filter(Boolean).forEach(b => { ant.after(b); ant = b; });
@@ -409,7 +408,7 @@
     $('#figTit').textContent = c.tit || 'O mapa das fórmulas'; $('#figCount').textContent = c.count || ''; $('#leg').innerHTML = c.leg || '';
     if (c.rot) { mostraRot(c.rot[0], c.rot[1]); if (c.rot[1] == null) { if (!jaVirou) { viraPendente = true; tentaVirar(); } } else viraPendente = false; } else { mostraRot(null); viraPendente = false; }
     mapa.cena(c, imediato); if (p.som && !imediato) SOM.toca(p.som); }
-  function medeAtivo() { const fb = ((document.querySelector('.topbar') || {}).offsetHeight || 57) + $('#fig').offsetHeight;      // base do palco quando ele está preso no topo (celular)
+  function medeAtivo() { if (document.documentElement.dataset.aba !== 'historia') return; const fb = ((document.querySelector('.topbar') || {}).offsetHeight || 57) + $('#fig').offsetHeight;      // base do palco quando ele está preso no topo (celular)
     const alvo = innerWidth < 860 ? fb + (innerHeight - fb) * .45 : innerHeight * .5; let best = 0, bd = 1e9; document.querySelectorAll('.step .card').forEach((e, j) => { const r = e.getBoundingClientRect(), d = Math.abs((r.top + r.bottom) / 2 - alvo); if (d < bd) { bd = d; best = j; } }); ativa(best); }
   let tick = false; addEventListener('scroll', () => { if (tick) return; tick = true; requestAnimationFrame(() => { tick = false; medeAtivo(); }); }, { passive: true });
   mapa.resize(); ativa(0, true); medeAtivo();
@@ -549,28 +548,52 @@
   function pinta() { const [tipo, id] = pilha[pilha.length - 1]; gavIn.innerHTML = (pilha.length > 1 ? '<button type="button" class="volta" data-volta>← voltar</button>' : '') + (tipo === 'p' ? perfilProduto(id) : tipo === 'r' ? perfilRegiao(id) : perfilIngrediente(id)); gav.hidden = false; gavIn.scrollTop = 0;
     const slug = tipo === 'p' ? NOS[id].s : tipo === 'r' ? '' : ING[id].s; if (/^[a-z0-9-]{1,120}$/.test(slug)) { try { history.replaceState(null, '', '#' + tipo + '-' + slug); } catch (e) { } } }
   function abre(tipo, id) { const t = pilha[pilha.length - 1]; if (!t || t[0] !== tipo || t[1] !== id) pilha.push([tipo, id]); if (pilha.length > 30) pilha.shift(); pinta(); }
-  function fecha() { gav.hidden = true; pilha = []; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
+  function fecha() { gav.hidden = true; pilha = []; try { history.replaceState(null, '', location.pathname + location.search + (abaAtual !== 'historia' ? '#' + abaAtual : '')); } catch (e) { } }
   $('#perfilX').onclick = fecha; addEventListener('keydown', e => { if (e.key === 'Escape' && !gav.hidden) fecha(); });
   // som: botão do topo
   { const b = $('#somBtn'); if (b) { const pinta = () => { b.setAttribute('aria-pressed', String(!SOM.mudo)); b.setAttribute('aria-label', SOM.mudo ? 'Ligar o som' : 'Desligar o som'); b.title = SOM.mudo ? 'Som desligado' : 'Som ligado'; }; pinta(); b.onclick = () => { SOM.alterna(); pinta(); setTimeout(() => SOM.toca('gota'), 120); }; } }
   const SOM_GESTO = { limpar: 'limpar', tratar: 'gotas', hidratar: 'creme', proteger: 'spray' };
   document.addEventListener('click', e => { const ge = e.target.closest('.gesto'); if (ge) { const sv = ge.querySelector('svg'), novo = sv.cloneNode(true); ge.classList.add('toca'); sv.replaceWith(novo); SOM.toca(SOM_GESTO[ge.dataset.gesto]); return; }
     if (e.target.closest('.arm-p')) SOM.toca('vidro');
-    const mt = e.target.closest('[data-mapa-t]'); if (mt) { lente.value = 't' + mt.dataset.mapaT; lenteIng = -1; $('#ingBusca').value = ''; atualiza(); $('#fig2').scrollIntoView({ block: 'center' }); return; }
-    const mm = e.target.closest('[data-mapa-m]'); if (mm) { lente.value = 'm' + mm.dataset.mapaM; lenteIng = -1; $('#ingBusca').value = ''; atualiza(); $('#fig2').scrollIntoView({ block: 'center' }); return; }
-    const tv = e.target.closest('[data-vira]'); if (tv) { const st = document.querySelector('.step .card'); if (st) st.scrollIntoView({ behavior: reduz ? 'auto' : 'smooth', block: 'center' }); return; }
-    const tx = e.target.closest('[data-mapa-tx]'); if (tx) { lente.value = 'x' + tx.dataset.mapaTx; lenteIng = -1; $('#ingBusca').value = ''; atualiza(); $('#fig2').scrollIntoView({ block: 'center' }); return; }
+    const mt = e.target.closest('[data-mapa-t]'); if (mt) { lente.value = 't' + mt.dataset.mapaT; lenteIng = -1; $('#ingBusca').value = ''; atualiza(); noMapa(); return; }
+    const mm = e.target.closest('[data-mapa-m]'); if (mm) { lente.value = 'm' + mm.dataset.mapaM; lenteIng = -1; $('#ingBusca').value = ''; atualiza(); noMapa(); return; }
+    const tv = e.target.closest('[data-vira]'); if (tv) { vaiAba('historia', null, true); const st = document.querySelector('.step .card'); if (st) st.scrollIntoView({ behavior: reduz ? 'auto' : 'smooth', block: 'center' }); return; }
+    const tx = e.target.closest('[data-mapa-tx]'); if (tx) { lente.value = 'x' + tx.dataset.mapaTx; lenteIng = -1; $('#ingBusca').value = ''; atualiza(); noMapa(); return; }
     const t = e.target.closest('[data-p],[data-g],[data-r],[data-volta],[data-mapa-p],[data-mapa-g],[data-mapa-r],[data-vermais]'); if (!t) return;
     if (t.dataset.volta != null) { pilha.pop(); pinta(); }
     else if (t.dataset.vermais != null) { gavIn.querySelectorAll('.rk.mais').forEach(x => x.classList.remove('mais')); t.remove(); }
-    else if (t.dataset.mapaP != null) { const i = +t.dataset.mapaP; if (innerWidth < 860) gav.hidden = true; escolhe(i, true, true); $('#fig2').scrollIntoView({ block: 'center' }); }
-    else if (t.dataset.mapaG != null) { lenteIng = +t.dataset.mapaG; lente.value = ''; $('#ingBusca').value = ING[lenteIng].n; if (innerWidth < 860) gav.hidden = true; atualiza(); $('#fig2').scrollIntoView({ block: 'center' }); }
-    else if (t.dataset.mapaR != null) { const c = +t.dataset.mapaR, l = NOS.filter(n => n.c === c); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; l.forEach(n => { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); }); mapa2.zoomU = { k: Math.max(1.3, Math.min(8, .8 * Math.min(D.larg / (x1 - x0 + 1), D.alt / (y1 - y0 + 1)))), cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 }; lente.value = ''; lenteIng = -1; if (innerWidth < 860) gav.hidden = true; atualiza(); $('#fig2').scrollIntoView({ block: 'center' }); }
+    else if (t.dataset.mapaP != null) { const i = +t.dataset.mapaP; if (innerWidth < 860) gav.hidden = true; escolhe(i, true, true); noMapa(); }
+    else if (t.dataset.mapaG != null) { lenteIng = +t.dataset.mapaG; lente.value = ''; $('#ingBusca').value = ING[lenteIng].n; if (innerWidth < 860) gav.hidden = true; atualiza(); noMapa(); }
+    else if (t.dataset.mapaR != null) { const c = +t.dataset.mapaR, l = NOS.filter(n => n.c === c); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; l.forEach(n => { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); }); mapa2.zoomU = { k: Math.max(1.3, Math.min(8, .8 * Math.min(D.larg / (x1 - x0 + 1), D.alt / (y1 - y0 + 1)))), cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 }; lente.value = ''; lenteIng = -1; if (innerWidth < 860) gav.hidden = true; atualiza(); noMapa(); }
     else if (t.dataset.r != null) abre('r', +t.dataset.r);
     else if (t.dataset.p != null) abre('p', +t.dataset.p);
     else if (t.dataset.g != null) abre('i', +t.dataset.g); });
-  function daHash() { const m = /^#([pi])-([a-z0-9-]+)$/.exec(location.hash); if (!m) return; const id = m[1] === 'p' ? porSlug.get(m[2]) : ingSlug.get(m[2]); if (id != null) abre(m[1], id); }
-  addEventListener('hashchange', daHash); daHash();
+  // ------------------------------------------------------------------ abas
+  // Cinco vistas (história, produtos, fórmulas, rotina, método). O endereço escolhe a vista: #produtos abre a aba, #lei abre a
+  // aba Fórmulas já na seção da lei, #p-<produto> abre a ficha por cima da vista atual. Cada vista lembra onde a pessoa parou.
+  const ABA_DE = window.ABA_DE || {}, rolado = {}; let abaAtual = document.documentElement.dataset.aba || 'historia';
+  function vaiAba(nome, alvo, semRolar) {
+    const mudou = nome !== abaAtual; if (mudou) { rolado[abaAtual] = scrollY; abaAtual = nome; document.documentElement.dataset.aba = nome; }
+    document.querySelectorAll('a.aba').forEach(a => { if (a.getAttribute('href') === '#' + nome) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    if (mudou) { if (nome === 'historia') { mapa.resize(); mapa.draw(); } if (nome === 'produtos') { mapa2.resize(); atualiza(true); } tip(null); }
+    if (!/^#[pi]-/.test(location.hash) && (ABA_DE[location.hash.slice(1)] || 'historia') !== nome) { try { history.replaceState(null, '', location.pathname + location.search + '#' + nome); } catch (e) { } }
+    if (semRolar) return;
+    const el = alvo && alvo !== nome && document.getElementById(alvo), topo = ((document.querySelector('.topbar') || {}).offsetHeight || 57) + 8;
+    scrollTo(0, el ? Math.max(0, scrollY + el.getBoundingClientRect().top - topo) : mudou ? rolado[nome] || 0 : 0);
+    if (nome === 'historia') medeAtivo(); }
+  function noMapa() { vaiAba('produtos', null, true); $('#fig2').scrollIntoView({ block: 'center' }); }
+  function daHash() { const h = location.hash.slice(1), m = /^([pi])-([a-z0-9-]+)$/.exec(h);
+    if (m) { const id = m[1] === 'p' ? porSlug.get(m[2]) : ingSlug.get(m[2]); if (id != null) abre(m[1], id); return; }
+    if (ABA_DE[h]) vaiAba(ABA_DE[h], h === 'topo' ? null : h); }
+  // tocar na aba em que já se está volta ao começo dela (o endereço não muda, então não há hashchange)
+  document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; const h = a.getAttribute('href').slice(1); if (ABA_DE[h] && location.hash === '#' + h) { e.preventDefault(); vaiAba(ABA_DE[h], h === 'topo' ? null : h); } });
+  // guia de leitura da ficha (aba Fórmulas)
+  if ($('#guia')) { const du = D.dupes, ex = NOS[D.caso];
+    $('#guia').innerHTML = `<article><h3>A nota da fórmula</h3><p>Vai de 0 a 10 e existe uma para cada objetivo: hidratar, manchas, acne e antissinais. Nos limpadores, a nota é de suavidade. Ela junta duas coisas: quanta prova em pessoas cada ingrediente tem e a chance de ele estar na dose em que foi estudado.</p><p>Em manchas e acne, um jeito de agir sozinho chega no máximo a 7. Para passar disso, a fórmula precisa combinar ativos que agem por caminhos diferentes.</p><p class="ex">É um rascunho, ainda sem revisão de dermatologista ou formulador.</p></article>
+      <article><h3>As três faixas de quantidade</h3><p>O rótulo não diz quanto há de cada ingrediente, só a ordem. Na lista de cada produto, linhas tracejadas separam três faixas prováveis: mais de 5%, de 1% a 5% e menos de 1%.</p><p>Quando a marca declara a porcentagem, ela aparece ao lado do ingrediente e vale no lugar da estimativa.</p><p class="ex">Nas 558 porcentagens declaradas nos rótulos, a faixa acertou 84% das vezes.</p></article>
+      ${du ? `<article><h3>Os prováveis dupes</h3><p>É um produto de outra marca com a lista de ingredientes muito parecida, ou com os mesmos ativos e nota próxima numa base parecida. A ficha avisa quando as duas marcas são do mesmo dono e, se houver preço, quanto um sai mais barato.</p><p>Não garante a mesma textura nem o mesmo resultado na pele.</p><p class="ex">${fmt(du.n)} fórmulas têm um provável dupe. Nos pares de lista quase igual, ${fmt(Math.round(du.donoLista))}% são de marcas do mesmo dono.</p></article>` : ''}`;
+    $('#guia').insertAdjacentHTML('afterend', `<p class="guia-pe">${ex ? `Para ver as três leituras numa ficha de verdade, <button type="button" class="lk" data-p="${D.caso}">abra o ${esc(D.marcas[ex.m].nome)} ${esc(ex.n)}</button>. ` : ''}As contas e os limites de cada uma estão em <a href="#metodo">Como foi feito</a>.</p>`); }
+  addEventListener('hashchange', daHash); vaiAba(abaAtual, null, true); daHash();
   // busca: a mesma lógica serve a abertura (abre o perfil) e o explorador (centra no mapa)
   function ligaBusca(inp, sug, aoEscolher) {
     inp.addEventListener('input', () => { const t = inp.value.trim().toLowerCase(); if (t.length < 2) { sug.hidden = true; return; } const chato = x => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\bvc(?=\d)/g, 'vitamina c ').replace(/\bvit(amin)?\.? ?c\b|\bvc\b/g, 'vitamina c').replace(/[-–]/g, ' ').replace(/\s+/g, ' ');
