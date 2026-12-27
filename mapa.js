@@ -71,7 +71,7 @@
       h += '</div></details>'; });
     return h + '</div><p class="dica">A nota mede eficácia e vale para o ingrediente, não para o produto: no frasco, tudo depende da dose.</p>'; }
   // nota da fórmula por categoria: a conta é a de nota.js, a mesma que gerou os números do mapa
-  const NF = window.NotaFormula, MOTOR = NF && D.notas ? NF.cria(D.notas) : null, CONC = new Map(D.concDecl || []);
+  const NF = window.NotaFormula, MOTOR = NF && D.notas ? NF.cria(D.notas) : null, CONC = new Map(D.concDecl || []), ALEG = new Map(D.alegadas || []);
   // a frase ao lado da nota situa a fórmula no catálogo (faixas calculadas na análise), sem prometer resultado
   const FAIXA = new Map((D.resumoNotas || []).map(r => [r.id, r]));
   const FRASE = (cat, v) => { const q = FAIXA.get(cat); if (!q) return ''; return v >= q.q90 ? 'entre as 10% mais altas do catálogo' : v >= q.q75 ? 'no quarto de cima do catálogo' : v >= q.q50 ? 'na metade de cima do catálogo' : v >= q.q25 ? 'na metade de baixo do catálogo' : 'entre as mais baixas do catálogo'; };
@@ -94,7 +94,20 @@
   // por que a chance de dose é a que é: o marco que limita o ingrediente (só quando ele pesa na conta)
   const NOME_SLUG = new Map(ING.map(I => [I.s, I.n])); (D.notas || []).forEach(F => F.formas.forEach(f => f.slugs.forEach(s => NOME_SLUG.set(s, f.nome.split(' (')[0].toLowerCase()))));
   const nomeIng = s => esc(NOME_SLUG.get(s) || s), pc = v => fmt(v, v % 1 ? 1 : 0) + '%';
-  function motivoDose(d) { if (d.declarada || d.semProva) return '';
+  // o que a marca informou e não entrou inteiro na nota: [ingrediente(s), alegado, usado, motivo]
+  const alegaDe = (n, s) => (ALEG.get(n.i) || []).find(a => a[0] === s && a[3] !== 's');
+  function doseDita(n, d) { const a = alegaDe(n, d.slug);
+    if (a && a[3] === 't') return `a marca diz ${pc(a[1])}, contamos ${pc(a[2])}`;
+    if (a && a[3] === 'x') return `a marca diz ${pc(a[1])}, mas de um complexo ou encapsulado: dose incerta`;
+    if (a && a[3] === 'o') return `a marca diz ${pc(a[1])}, mas a lista está fora de ordem: dose incerta`;
+    return d.declarada ? pc(d.declarada) + ', diz a marca' + (d.fator < 100 ? '; abaixo da dose dos estudos' : '') : d.fator + '% de chance de estar na dose'; }
+  function blocoAlegado(n, L) { const l = L || []; if (!l.length) return ''; const lug = s => n.l.findIndex(g => ING[g].s === s) + 1, nm = s => esc(ING[n.l[lug(s) - 1]].n);
+    const t = l.map(([s, v, u, m, md]) => m === 's' ? `A marca diz <b>${pc(v)} de vitamina C</b>. São ${s.split(' ').length} formas na lista, a primeira em ${lug(s.split(' ')[0])}º lugar. Pela posição, o mais provável é que somem perto de ${pc(Math.round(md))}, e dificilmente passam de ${pc(Math.round(u))}.`
+      : m === 't' ? `A marca diz <b>${pc(v)} de ${nm(s)}</b>, que está em ${lug(s)}º lugar na lista. Nessa posição, o mais provável é ${pc(u)} ou menos. É isso que a nota conta.`
+      : m === 'x' ? `A marca fala em <b>${pc(v)}</b> de um complexo ou de um ingrediente encapsulado. Isso inclui o que vem junto, então não dá para saber quanto há de ${nm(s)}. A nota trata a dose como incerta.`
+      : `A marca diz <b>${pc(v)} de ${nm(s)}</b>, mas a lista não está em ordem de quantidade, então não dá para conferir. A nota trata a dose como incerta.`);
+    return `<div class="orig alega"><p class="orig-t">O que a marca diz e o que a lista sugere</p>${t.map(x => `<p>${x}</p>`).join('')}${l.some(a => a[3] !== 'x') ? '<p>Não prova que a marca esteja errada: ela pode contar o peso da matéria-prima inteira, e a lista do cadastro pode estar fora de ordem.</p>' : ''}</div>`; }
+  function motivoDose(d) { if (d.declarada || d.semProva || d.complexo) return '';
     if (d.abaixo) return `Vem depois de ${nomeIng(d.abaixo)}: daí para baixo, quase tudo tem menos de 1%.`;
     const med = NF.DOSE.a * Math.pow(d.pos, -NF.DOSE.b), l = [];
     if (d.teto && d.teto <= med * 2 && d.teto < 100 / d.pos) l.push(`vem depois de ${nomeIng(d.tetoPor)}, então não passa de ${pc(d.teto)}`);
@@ -158,7 +171,7 @@
         const conta = p.det.filter(d => d.soma >= .1), ver = conta.slice(0, 5), mais = conta.slice(5), baixa = p.det.filter(d => d.soma < .1 && !d.semProva && d.fator < 30), cheio = p.det.filter(d => d.soma < .1 && !d.semProva && d.fator >= 30), semP = p.det.filter(d => d.semProva);
         h += `<div class="pl"><div class="plH"><span>${esc(P.nome)}</span><b>${fmt(p.nota, 1)}</b></div>`;
         ver.forEach(d => { const f = D.notas[d.fam].formas[d.forma];
-          h += `<button type="button" class="in" data-g="${n.l[d.pos - 1]}"><span class="inN">${esc(f.nome)}</span><span class="inS">+${fmt(d.soma, 1)}</span><span class="inM">${d.pos}º da lista · nota ${fmt(f.nota, 1)} · ${d.declarada ? fmt(d.declarada, d.declarada % 1 ? 1 : 0) + '% declarados' + (d.fator < 100 ? ', abaixo da dose dos estudos' : '') : d.fator + '% de chance de estar na dose'}</span>${motivoDose(d) ? `<span class="inM">${motivoDose(d)}</span>` : ''}${cuidados(f).length ? `<span class="inM inC">Cuidado: ${cuidados(f).join(' · ')}</span>` : ''}</button>`; });
+          h += `<button type="button" class="in" data-g="${n.l[d.pos - 1]}"><span class="inN">${esc(f.nome)}</span><span class="inS">+${fmt(d.soma, 1)}</span><span class="inM">${d.pos}º da lista · nota ${fmt(f.nota, 1)} · ${doseDita(n, d)}</span>${motivoDose(d) ? `<span class="inM">${motivoDose(d)}</span>` : ''}${cuidados(f).length ? `<span class="inM inC">Cuidado: ${cuidados(f).join(' · ')}</span>` : ''}</button>`; });
         if (mais.length) h += `<p class="plR">Outros ${mais.length} somam +${fmt(mais.reduce((s, d) => s + d.soma, 0), 1)}.</p>`;
         if (cheio.length) h += `<p class="plR">Também ${cheio.length === 1 ? 'está' : 'estão'} em dose que conta, mas o grupo já chegou ao teto da nota: ${nomes(cheio)}.</p>`;
         if (baixa.length) h += `<p class="plR">Dose provável baixa demais para contar: ${nomes(baixa)}.</p>`;
@@ -181,7 +194,7 @@
     const rem = n.l.map(g => ING[g].s).filter(s => REMEDIO[s]); if (rem.length) h += `<p class="dica">Contém ${esc(juntaE(rem.map(s => REMEDIO[s])))}, que é remédio: as notas daqui só cobrem ingredientes cosméticos.</p>`;
     if (quase.length) h += `<p class="dica">Nota abaixo de 1 para ${esc(juntaE(quase.map(C => C.nome.toLowerCase())))}: há ingrediente com nota, mas em dose que quase não conta.</p>`;
     if (sem.length) h += `<p class="dica">Sem ingrediente com nota para ${esc(juntaE(sem.map(C => C.nome.toLowerCase())))}.</p>`;
-    return h + '<p class="selo">Como ler: cada ingrediente soma a nota dele (quanto há de prova em pessoas e se ele chega aonde age) vezes a chance de estar na dose que funciona. Essa chance vem da posição no rótulo e dos marcos da lista: porcentagens declaradas, tetos legais e os ingredientes que nunca passam de 1%. Ser instável ou irritar não baixa a nota: aparece como cuidado ao lado do ingrediente. A nota olha só a lista de ingredientes. Não mede textura nem como o produto se sai na sua pele, e ainda não foi revista por dermatologista ou formulador.</p>'; }
+    return h + '<p class="selo">Como ler: cada ingrediente soma a nota dele (quanto há de prova em pessoas e se ele chega aonde age) vezes a chance de estar na dose que funciona. Essa chance vem da posição no rótulo e dos marcos da lista: porcentagens informadas pela marca que cabem na lista, tetos legais e os ingredientes que nunca passam de 1%. Ser instável ou irritar não baixa a nota: aparece como cuidado ao lado do ingrediente. A nota olha só a lista de ingredientes. Não mede textura nem como o produto se sai na sua pele, e ainda não foi revista por dermatologista ou formulador.</p>'; }
   const apelido = g => APELIDO[ING[g].s] || '';
   const ap = g => apelido(g) ? ` <small class="ap">${esc(apelido(g))}</small>` : '';
   const palavra = v => v >= .9 ? 'quase idênticas' : v >= .7 ? 'muito parecidas' : v >= .45 ? 'parecidas em parte' : v >= .2 ? 'pouco em comum' : 'quase nada em comum';
@@ -536,9 +549,9 @@
     const semOrd = !!(n.sus & (D.semOrdem || 0)), DS = MOTOR && !semOrd ? MOTOR.doses(n.l.map(g => ING[g].s), CONC.get(n.i) || {}, n.n) : null, temLinha = DS && DS.M.linha > 0;
     const BANDA = ['provavelmente mais de 5% da fórmula cada', 'daqui para baixo, provavelmente entre 1% e 5% cada', temLinha ? 'daqui para baixo, provavelmente menos de 1% cada' : 'daqui para baixo, quantidades pequenas (esta lista não tem um marco do 1%)'];
     let bAtual = -1;
-    h += `<h4>Ingredientes, na ordem do rótulo</h4><p class="dica">Quem vem primeiro entra em maior quantidade. ${DS ? 'As linhas tracejadas dividem a lista em faixas prováveis de quantidade. ' : ''}Não conhece um nome? Toque nele.</p><div class="lista">` + n.l.map((g, k) => { const I = ING[g], f = fnPT(I)[0] || '', b = DS ? DS.bandas[k] : -1, dc = DS ? DS.dec[I.s] : 0; let div = '';
+    h += `<h4>Ingredientes, na ordem do rótulo</h4><p class="dica">Quem vem primeiro entra em maior quantidade. ${DS ? 'As linhas tracejadas dividem a lista em faixas prováveis de quantidade. ' : ''}Não conhece um nome? Toque nele.</p>${blocoAlegado(n, ALEG.get(n.i))}<div class="lista">` + n.l.map((g, k) => { const I = ING[g], f = fnPT(I)[0] || '', b = DS ? DS.bandas[k] : -1, al = alegaDe(n, I.s), dc = al ? al[1] : DS ? DS.dec[I.s] : 0; let div = '';
       if (b > bAtual) { bAtual = b; div = `<div class="l1${b === 0 ? ' b0' : ''}">${BANDA[b]}</div>`; }
-      return div + `<button type="button" class="li" data-g="${g}" style="--wn:${peso(k).toFixed(3)}"><span class="p">${k + 1}</span><span class="nm">${esc(I.n)}${ap(g)}${dc ? ` <small class="dec" title="porcentagem declarada pela marca">${fmt(dc, dc < 10 && dc % 1 ? (dc * 10 % 1 ? 2 : 1) : 0)}%</small>` : ''}</span><span class="fn" title="${esc(FUNCEX[f] || '')}">${esc(f)}${I.av ? `<span class="av">${AVAL[I.av]}</span>` : ''}</span></button>`; }).join('') + '</div>';
+      return div + `<button type="button" class="li" data-g="${g}" style="--wn:${peso(k).toFixed(3)}"><span class="p">${k + 1}</span><span class="nm">${esc(I.n)}${ap(g)}${dc ? ` <small class="dec" title="${al ? 'a marca diz isso, mas a posição na lista não sustenta' : 'porcentagem informada pela marca'}">${al ? 'a marca diz ' : ''}${fmt(dc, dc < 10 && dc % 1 ? (dc * 10 % 1 ? 2 : 1) : 0)}%</small>` : ''}</span><span class="fn" title="${esc(FUNCEX[f] || '')}">${esc(f)}${I.av ? `<span class="av">${AVAL[I.av]}</span>` : ''}</span></button>`; }).join('') + '</div>';
     return h; }
   function perfilIngrediente(g) { const I = ING[g], oc = inv()[g], n = oc.length, pos = oc.map(o => o[1] + 1).sort((a, b) => a - b), base = n / N > .5;
     const acima = oc.filter(([i, k]) => NOS[i].l1 < 0 || k < NOS[i].l1).length;
@@ -623,7 +636,7 @@
   // guia de leitura da ficha (aba Fórmulas)
   if ($('#guia')) { const du = D.dupes, ex = NOS[D.caso];
     $('#guia').innerHTML = `<article><h3>A nota da fórmula</h3><p>Vai de 0 a 10 e existe uma para cada objetivo: hidratar, manchas, acne${FAIXA.has('textura') ? ', antissinais, acalmar a pele e renovar a textura' : FAIXA.has('acalmar') ? ', antissinais e acalmar a pele' : ' e antissinais'}. Nos limpadores, a nota é de suavidade. Ela junta duas coisas: quanta prova em pessoas cada ingrediente tem e a chance de ele estar na dose em que foi estudado.</p><p>Em manchas, acne${FAIXA.has('textura') ? ', acalmar e textura' : ' e acalmar'}, um jeito de agir sozinho chega no máximo a 7. Para passar disso, a fórmula precisa combinar ativos que agem por caminhos diferentes. Em antissinais vale o mesmo, menos para o retinol e a vitamina C, que têm a prova mais forte.</p><p class="ex">É um rascunho, ainda sem revisão de dermatologista ou formulador.</p></article>
-      <article><h3>As três faixas de quantidade</h3><p>O rótulo não diz quanto há de cada ingrediente, só a ordem. Na lista de cada produto, linhas tracejadas separam três faixas prováveis: mais de 5%, de 1% a 5% e menos de 1%.</p><p>Quando a marca declara a porcentagem, ela aparece ao lado do ingrediente e vale no lugar da estimativa.</p><p class="ex">Nas 558 porcentagens declaradas nos rótulos, a faixa acertou 84% das vezes.</p></article>
+      <article><h3>As três faixas de quantidade</h3><p>O rótulo não diz quanto há de cada ingrediente, só a ordem. Na lista de cada produto, linhas tracejadas separam três faixas prováveis: mais de 5%, de 1% a 5% e menos de 1%.</p><p>Quando a marca informa a porcentagem, ela aparece ao lado do ingrediente. Só conta na nota se couber na posição em que ele está na lista.</p><p class="ex">Em 440 porcentagens escritas em rótulos, a faixa acertou 86% das vezes.</p></article>
       ${du ? `<article><h3>Os prováveis dupes</h3><p>É um produto de outra marca com a lista de ingredientes muito parecida, ou com os mesmos ativos e nota próxima numa base parecida. A ficha avisa quando as duas marcas são do mesmo dono e, se houver preço, quanto um sai mais barato.</p><p>Não garante a mesma textura nem o mesmo resultado na pele.</p><p class="ex">${fmt(du.n)} fórmulas têm um provável dupe. Nos pares de lista quase igual, ${fmt(Math.round(du.donoLista))}% são de marcas do mesmo dono.</p></article>` : ''}`;
     $('#guia').insertAdjacentHTML('afterend', `<p class="guia-pe">${ex ? `Para ver as três leituras numa ficha de verdade, <button type="button" class="lk" data-p="${D.caso}">abra o ${esc(D.marcas[ex.m].nome)} ${esc(ex.n)}</button>. ` : ''}As contas e os limites de cada uma estão em <a href="#metodo">Como foi feito</a>.</p>`); }
   addEventListener('hashchange', daHash); vaiAba(abaAtual, null, true); daHash();

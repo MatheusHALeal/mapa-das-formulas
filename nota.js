@@ -3,7 +3,7 @@
 //
 // Como funciona:
 // 1. Cada ingrediente com nota entra com a nota dele (0 a 10) vezes a chance de estar na dose que funciona (fatorDose).
-//    A dose sai da porcentagem declarada no rótulo ou no nome; sem ela, da posição na lista e da "linha do 1%"
+//    A dose sai da porcentagem declarada, depois de conferida contra a lista (alegacoes); sem ela, da posição na lista e da "linha do 1%"
 //    (o primeiro conservante ou espessante com teto conhecido: quem vem depois dele quase sempre tem menos de 1%).
 // 2. Dentro de um pilar (por exemplo "puxa água"), o melhor ingrediente pesa mais e os outros somam cada vez menos:
 //    nota = 10 × (1 − produto de (1 − nota_i/10 × fator_i)).
@@ -32,7 +32,7 @@
     'bis-ethylhexyloxyphenol-methoxyphenyl-triazine': 10, 'methylene-bis-benzotriazolyl-tetramethylbutylphenol': 10, 'diethylamino-hydroxybenzoyl-hexyl-benzoate': 10, 'ethylhexyl-triazone': 5, 'phenylbenzimidazole-sulfonic-acid': 8, 'diethylhexyl-butamido-triazone': 10,
     'drometrizole-trisiloxane': 15, 'terephthalylidene-dicamphor-sulfonic-acid': 10, 'tris-biphenyl-triazine': 10, 'polysilicone-15': 10 };
   // 3. Vizinhos com porcentagem declarada (no rótulo ou no nome): quem vem depois não passa dela, quem vem antes não fica abaixo.
-  //    É o marco que mais ajuda. Testado em marcas fora do ajuste, o erro da estimativa (Brier) caiu de 0,087 para 0,067 com
+  //    É o marco que mais ajuda. Testado em marcas fora do ajuste, o erro da estimativa (Brier) caiu de 0,079 para 0,065 com
   //    os três marcos juntos. "Tetos típicos" tirados dos dados (depois da glicerina, até 5%) pioraram a previsão e ficaram de fora.
   // Um marco só vale se a lista estiver em ordem ali. Muitas marcas põem o ingrediente-estrela na frente (Q10 ou ácido hialurônico
   // antes da água): marco antes da água, ou seguido de vários ingredientes de base, está fora de ordem e é pulado.
@@ -59,13 +59,13 @@
   // como a porcentagem aparece no nome do produto ("Niacinamide 10% + Zinc 1%", "10% Azelaic Acid")
   var NO_NOME = {
     'niacinamide': 'niacinamide|niacinamida|vitamin b3|vitamina b3', 'tranexamic-acid': 'tranexamic(?: acid)?|tranex[aâ]mico|txa', 'alpha-arbutin': 'alpha[- ]?arbutin|alfa[- ]?arbutin',
-    'arbutin': 'arbutin', 'azelaic-acid': 'azelaic(?: acid)?|azelaico', 'kojic-acid': 'kojic(?: acid)?|k[oó]jico', 'urea': 'urea|ureia|ur[eé]e', 'glycerin': 'glycerin|glicerina',
+    'arbutin': 'arbutin', 'azelaic-acid': 'azelaic(?: acid)?|azelaico', 'kojic-acid': 'kojic(?: acid)?|k[oó]jico', 'urea': 'urea-?repair|urea|ureia|ur[eé]e', 'glycerin': 'glycerin|glicerina',
     'squalane': 'squalane|esqualano', 'panthenol': 'panthenol|pantenol|b5', 'petrolatum': 'petrolatum|petroleum jelly|vaselina',
     'salicylic-acid': 'salicylic(?: acid)?|salic[ií]lico|bha', 'glycolic-acid': 'glycolic(?: acid)?|glic[oó]lico', 'lactic-acid': 'lactic(?: acid)?|l[aá]ctico', 'mandelic-acid': 'mandelic(?: acid)?|mand[eé]lico',
     'gluconolactone': 'gluconolactone|gluconolactona|pha', 'retinol': 'retinol', 'retinal': 'retinal(?:dehyde)?|retinalde[ií]do', 'bakuchiol': 'bakuchiol', 'benzoyl-peroxide': 'benzoyl peroxide|per[oó]xido de benzo[ií]la',
     'hydroxypropyl-tetrahydropyrantriol': 'pro-?xylane', 'ubiquinone': 'coq10|q10|coenzyme q10',
   };
-  // na vitamina C o nome costuma dizer só "Vitamin C 15%", qualquer que seja a forma: vale para a primeira forma da lista
+  // na vitamina C o nome costuma dizer só "Vitamin C 15%", qualquer que seja a forma: só vale se a lista tiver uma forma só
   var NO_NOME_FAMILIA = { 'vitamina-c': '(?:pure\\s+)?(?:vitamin c|vitamina c|l-?ascorbic(?: acid)?|ascorbic(?: acid)?)' };
   // Em manchas e acne, um caminho só, por mais forte que seja, chega no máximo a esta fração da nota (0,7 = nota 7). Para passar
   // disso a fórmula precisa agir por mais de um caminho. Vem do que diretriz e ensaios mostram (notas/mecanismos.json, campo
@@ -127,7 +127,7 @@
   // Chance de o ingrediente estar na dose que funciona. k = posição (1 = primeiro), linha = posição da linha do 1% (−1 se não há),
   // dose = menor concentração (%) com benefício em estudo; null = não se sabe (conta pela metade); teto e piso vêm dos marcos.
   // Acima da linha do 1%, a concentração segue uma curva log-normal com mediana a × k^(−b), cortada entre o piso e o teto.
-  // Abaixo da linha, a mediana é de 0,18%. Os números foram ajustados com 558 concentrações declaradas no rótulo ou no nome
+  // Abaixo da linha, a mediana é de 0,18%. Os números foram ajustados com 440 concentrações escritas na lista de ingredientes (as do nome do produto ficam fora: são alegação; com elas a curva sai igual)
   // (explora_marcos_valida.js): quem vem em 2º lugar tem cerca de 11% na mediana, em 3º 7%, em 5º 4% e em 10º menos de 2%.
   // Abaixo de 0,01% o rótulo não diz nada: um peptídeo estudado em partes por milhão pode estar na dose ou em traço, e a
   // posição não separa os dois casos. Aí vale o mesmo que para dose desconhecida.
@@ -156,8 +156,8 @@
   }
   // Bandas desenhadas na lista do produto: 0 = provavelmente mais de 5%; 1 = entre 1% e 5%; 2 = menos de 1%; -1 = sem faixa
   // (bloco de ativos de remédio de balcão, que vem fora de ordem). Quem declara a porcentagem entra pela declarada.
-  // Conferido nas 558 porcentagens declaradas (explora_bandas.js): 84% caem na banda da posição e 99% na banda ou na vizinha.
-  // Com cortes em 10%, 3% e 1% o acerto cai para 71%, por isso são só três bandas.
+  // Conferido em 440 porcentagens escritas na lista (explora_bandas.js): 86% caem na banda da posição e 99% na banda ou na vizinha.
+  // Com cortes em 10%, 3% e 1% o acerto cai para 76%, por isso são só três bandas.
   var BANDA_CORTE = 5;
   function bandas(slugs, dec, M) {
     var out = [], i, k, v, acima, md;
@@ -169,11 +169,58 @@
       else { md = faixa(k, M.linha, M.teto[i], M.piso[i]).md; if (M.linha > 0) md = Math.max(1, md); out.push(md >= BANDA_CORTE ? 0 : 1); } }
     return out;
   }
-  function declaradaNoNome(nome, slug, familia) {
-    var t = NO_NOME[slug] || NO_NOME_FAMILIA[familia]; if (!t) return null;
-    var m = new RegExp('(\\d+(?:[.,]\\d+)?)\\s*%\\s*(?:' + t + ')\\b|\\b(?:' + t + ')[a-z\\s]{0,16}?(\\d+(?:[.,]\\d+)?)\\s*%', 'i').exec(nome);
-    if (!m && familia === 'vitamina-c') { m = /\bc\s?(10|15|20)\b/i.exec(nome); return m ? parseFloat(m[1]) : null; }
-    return m ? parseFloat((m[1] || m[2]).replace(',', '.')) : null;
+  // PORCENTAGENS ALEGADAS. O que a marca escreve no nome ou na lista é alegação, não medida: há "20% de vitamina C" que a própria
+  // lista desmente, e porcentagem de complexo ou de encapsulado contada como se fosse do ativo. Regra (27/12/2026):
+  // 1. filtro solar, ativo de remédio de balcão (bloco antes da água, ou ácido salicílico até 2%) contam inteiros: a quantidade é regulada;
+  // 2. porcentagem de complexo, mistura ou encapsulado não conta como porcentagem do ativo. Como não dá para saber quanto há do ativo,
+  //    ele entra com 30% de chance de estar na dose, no máximo (o mesmo que se usa em lista fora de ordem). Vai em dec com sinal negativo;
+  // 3. as outras contam só até o topo da faixa que a lista permite para aquela posição (faixa(...).hi, sem usar a própria alegação), com folga de 1,5 vez, que é o erro típico da estimativa. Até o 3º lugar vale só o limite físico (o 2º não passa de 50%, o 3º de 33%);
+  // 4. a nota nunca lê o nome do produto: recebe só o que saiu daqui (analise.js chama alegacoes uma vez por produto).
+  var REGULADO = /^(zinc-oxide|titanium-dioxide|butyl-methoxydibenzoylmethane|homosalate|octocrylene|benzophenone-[34]|ethylhexyl-(salicylate|methoxycinnamate|triazone|dimethyl-paba)|phenylbenzimidazole-sulfonic-acid|benzoyl-peroxide|sulfur|adapalene|bis-ethylhexyloxyphenol.*|methylene-bis-benzo.*|diethylamino-hydroxybenzoyl.*|diethylhexyl-butamido.*|drometrizole-.*|terephthalylidene.*|tris-biphenyl.*|polysilicone-15|menthyl-anthranilate|aluminum-(chlorohydrate|zirconium.*)|alcohol(-denat)?)$/;
+  // Lê as porcentagens do nome. Cada número tem um dono só: o ativo escrito logo depois ("10% Niacinamide") ou, sem ele, o escrito
+  // logo antes ("Lactic Acid 5%"). Entre os dois só pode haver palavra neutra. Com dois números ou mais, se todos têm ativo
+  // antes ("Niacinamide 10% TXA 4%"), vale o de antes para todos.
+  var ANTES = '(?:\\s+(?:acid|[aá]cido|topical|serum|s[eé]rum|solution|suspension|emulsion|essence|mist|skin|cream|creme|cr[eè]me|creamserum|gel|lotion|loci[oó]n|milk|lait|balm|toner|mask|ampoule|treatment|booster|exfoliant|peel|oil|spray|body|face|day|night|nacht|gesichtscreme|foot|fu(?:ß|ss)creme|pure|concentrate|repair|plus|original|power|super|deep))*\\s*[:\\-–(]?\\s*', DEPOIS = '\\s*(?:(?:de|of|pure|puro|pura|stabilized|vegan|advanced|d\'|l-)\\s*)*';
+  function lerNome(nome) {
+    var out = [], rx = /(\d+(?:[.,]\d+)?)\s*%/g, m, alvos = [];
+    for (var s in NO_NOME) alvos.push([s, NO_NOME[s]]); for (var f in NO_NOME_FAMILIA) alvos.push(['@' + f, NO_NOME_FAMILIA[f]]);
+    var nums = []; while ((m = rx.exec(nome))) { var dep = nome.slice(m.index + m[0].length), ant = nome.slice(0, m.index), x = { v: parseFloat(m[1].replace(',', '.')), dep: null, ant: null };
+      alvos.forEach(function (a) { if (!x.dep && new RegExp('^' + DEPOIS + '(?:' + a[1] + ')(?![a-zà-ú])', 'i').test(dep)) x.dep = a[0]; if (!x.ant && new RegExp('(?:^|[^a-zà-ú])(?:' + a[1] + ')' + ANTES + '$', 'i').test(ant)) x.ant = a[0]; }); nums.push(x); }
+    var soAntes = nums.length > 1 && nums.every(function (x) { return x.ant; });
+    nums.forEach(function (x) { var a = soAntes ? x.ant : x.dep || x.ant; if (a) out.push({ alvo: a, v: x.v }); });
+    if (!out.some(function (o) { return o.alvo === '@vitamina-c'; }) && (m = /\bc\s?(10|15|20)\b/i.exec(nome))) out.push({ alvo: '@vitamina-c', v: +m[1] });
+    return out;
+  }
+  var BALCAO = /^(salicylic-acid|colloidal-oatmeal|allantoin|dimethicone|petrolatum|glycerin|mineral-oil|paraffinum-liquidum|lanolin|menthol|camphor|hydrocortisone|pramoxine.*|lidocaine.*|resorcinol|hydroquinone|zinc-acetate|calamine|cocos-nucifera-oil)$/, FOLGA = 1.5;
+  // a porcentagem v é de um complexo, mistura ou encapsulado? (texto = nome + descrição da marca)
+  function deComplexo(texto, v) {
+    var n = String(v).replace('.', '[.,]'), PAL = '(?:complex|complexo|blend|encapsul|encapsulad|liposs?om|nano|microsponge|micro-?capsul)';
+    var liga = '(?:(?!\\band\\b|\\bwith\\b|\\bplus\\b|\\be\\b|\\bcom\\b)[^.|%,+&;]){0,28}?';
+    return new RegExp('(?:^|[^\\d.,])' + n + '\\s*%' + liga + PAL, 'i').test(texto) || new RegExp(PAL + '\\w*' + liga + '(?:^|[^\\d.,])' + n + '\\s*%', 'i').test(texto);
+  }
+  // slugs: lista em ordem; conc: { slug: % escrita na lista }; familiaDe: slug -> 'vitamina-c' ou null.
+  // Devolve dec (o que a nota usa) e aleg: [slug, alegado, usado, motivo, origem]; motivo: r regulado, c cabe na lista, t cortado no topo, x complexo, o lista fora de ordem, s soma de várias formas que não cabe.
+  function alegacoes(slugs, conc, nome, texto, ehVitC, semOrdem) {
+    var dec = {}, aleg = [], ditas = [], soma = null, s, agua = slugs.indexOf('water'), c = conc || {};
+    for (s in c) if (c[s] > 0 && s !== 'water' && slugs.indexOf(s) >= 0) ditas.push([s, +c[s], 'lista']);
+    lerNome(nome || '').forEach(function (o) { var d = o.alvo;
+      if (d === '@vitamina-c') { var f = slugs.filter(function (x, i) { return ehVitC(x) && slugs.indexOf(x) === i; }); if (f.length > 1) soma = [f, o.v]; if (f.length !== 1) return; d = f[0]; }   // "20% de vitamina C" com várias formas é soma: não é de nenhuma
+      if (slugs.indexOf(d) < 0 || c[d] || ditas.some(function (x) { return x[0] === d; })) return; ditas.push([d, o.v, 'nome']); });
+    var bloco = -1; if (agua > 0) for (var i = 0; i < agua; i++) if (c[slugs[i]] && c[slugs[i]] < 30) bloco = agua - 1;
+    var reg = function (x) { return REGULADO.test(x[0]) || (x[0] === 'salicylic-acid' && x[1] <= 2) || (x[2] === 'lista' && slugs.indexOf(x[0]) <= bloco && BALCAO.test(x[0])); };
+    ditas.filter(reg).forEach(function (x) { dec[x[0]] = x[1]; aleg.push([x[0], x[1], x[1], 'r', x[2]]); });
+    var M = marcos(slugs, dec), novas = {};
+    ditas.filter(function (x) { return !reg(x); }).forEach(function (x) {
+      var k = slugs.indexOf(x[0]) + 1, f;
+      if (deComplexo(texto || nome || '', x[1])) { aleg.push([x[0], x[1], 0, 'x', x[2]]); novas[x[0]] = -x[1]; return; }
+      if (semOrdem) { aleg.push([x[0], x[1], 0, 'o', x[2]]); return; }
+      f = faixa(k, M.linha, M.teto[k - 1], M.piso[k - 1]);
+      if (x[1] <= 100 / k * 1.05 && ((k <= 3 && f.acima) || k === 1 || x[1] <= f.hi * FOLGA)) { novas[x[0]] = x[1]; aleg.push([x[0], x[1], x[1], 'c', x[2]]); }
+      else { var u = Math.round(f.hi * 100) / 100; novas[x[0]] = u; aleg.push([x[0], x[1], u, 't', x[2]]); } });
+    // várias formas somadas: a alegação não entra na nota; se nem somando o topo da faixa de cada uma se chega nela, a ficha mostra
+    if (soma && !semOrdem) { var hi = 0, md = 0; soma[0].forEach(function (x) { var k = slugs.indexOf(x), f = faixa(k + 1, M.linha, M.teto[k], M.piso[k]); hi += f.hi; md += f.md; }); if (soma[1] > hi) aleg.push([soma[0].join(' '), soma[1], Math.round(hi * 10) / 10, 's', 'nome', Math.round(md * 10) / 10]); }
+    for (s in novas) dec[s] = novas[s];
+    return { dec: dec, aleg: aleg };
   }
 
   // familias: [{ id, formas: [{ slugs: [...], nota, dose }] }]  (id = nome do arquivo sem .json)
@@ -197,21 +244,13 @@
       return l;
     }
 
-    // porcentagens declaradas: as do rótulo e as do nome do produto. "25% Vitamin C" no nome pode ser a soma de várias
-    // formas, por isso o padrão da família só vale quando a lista tem uma única forma dela.
-    function declara(slugs, conc, nome) {
-      var nForm = {}, dec = {}, k;
-      slugs.forEach(function (s) { (porSlug[s] || []).forEach(function (r) { var id = familias[r[0]].id; (nForm[id] || (nForm[id] = {}))[r[1]] = 1; }); });
-      for (k in (conc || {})) if (conc[k] > 0) dec[k] = +conc[k];
-      slugs.forEach(function (s) { if (dec[s]) return; var fam = null; (porSlug[s] || []).forEach(function (r) { var id = familias[r[0]].id; if (NO_NOME_FAMILIA[id] && Object.keys(nForm[id]).length === 1) fam = id; });
-        var v = declaradaNoNome(nome || '', s, fam); if (v) dec[s] = v; });
-      return dec;
-    }
+    // conc já vem conferida (alegacoes): o nome do produto não entra na conta
+    function declara(slugs, conc) { var dec = {}; for (var k in (conc || {})) if (conc[k] > 0) dec[k] = +conc[k]; return dec; }
     // para a lista do produto: as declaradas, os marcos e a banda de cada posição
-    function doses(slugs, conc, nome) { var dec = declara(slugs, conc, nome), M = marcos(slugs, dec); return { dec: dec, M: M, bandas: bandas(slugs, dec, M) }; }
+    function doses(slugs, conc, nome) { var dec = declara(slugs, conc), M = marcos(slugs, dec); return { dec: dec, M: M, bandas: bandas(slugs, dec, M) }; }
     function avalia(slugs, conc, nome, tipo, semOrdem) {
       if (tipo && SEM_NOTA.indexOf(tipo) >= 0) return null;
-      var pil = {}, dec = declara(slugs, conc, nome);
+      var pil = {}, dec = declara(slugs, conc);
       var M = semOrdem ? { linha: -1, teto: [], piso: [], tetoPor: [], pisoPor: [] } : marcos(slugs, dec), linha = M.linha;
       slugs.forEach(function (s, i) {
         (porSlug[s] || []).forEach(function (r) {
@@ -219,8 +258,9 @@
           var decl = dec[s] || null;
           var ev = f.e != null ? f.e : f.evidencia, semProva = ev === 1;   // sem nenhum dado positivo em pessoas: aparece, mas não soma
           var fd = semProva ? 0 : semOrdem && !decl ? .3 : fatorDose(i + 1, linha, f.dose == null ? null : f.dose, decl, M.teto[i], M.piso[i]);
+          var complexo = conc && conc[s] < 0; if (complexo) fd = Math.min(fd, .3);
           var acima = linha < 0 ? i + 1 <= 13 : i + 1 < linha;
-          var d = { fam: r[0], forma: r[1], slug: s, pos: i + 1, fator: Math.round(fd * 100), fd: fd, declarada: decl || 0, semProva: semProva, nota: f.nota,
+          var d = { fam: r[0], forma: r[1], slug: s, pos: i + 1, fator: Math.round(fd * 100), fd: fd, declarada: decl || 0, complexo: complexo ? -conc[s] : 0, semProva: semProva, nota: f.nota,
             abaixo: !semOrdem && !acima ? (M.linhaPor || '') : '', teto: acima && M.teto[i] != null ? M.teto[i] : 0, tetoPor: acima && M.teto[i] != null ? M.tetoPor[i] : '', piso: acima && M.piso[i] != null ? M.piso[i] : 0, pisoPor: acima && M.piso[i] != null ? M.pisoPor[i] : '' };
           cps.forEach(function (ch) {
             var P = pil[ch] || (pil[ch] = { por: {}, det: [] }), k = r[0] + '.' + r[1], a = P.por[k];
@@ -295,6 +335,6 @@
     return { avalia: avalia, de10: de10 };
   }
 
-  var api = { faixa: faixa, bandas: bandas, criaLimpeza: criaLimpeza, cria: cria, notaDe: notaDe, notaGeral: notaGeral, fatorDose: fatorDose, declaradaNoNome: declaradaNoNome, marcos: marcos, eMarco1: eMarco1, CATEGORIAS: CATEGORIAS, TETO_CAMINHO: TETO_CAMINHO, SEM_NOTA: SEM_NOTA, TETO1: MARCO1, TETO_LEGAL: TETO_LEGAL, DOSE: DOSE };
+  var api = { faixa: faixa, bandas: bandas, criaLimpeza: criaLimpeza, cria: cria, notaDe: notaDe, notaGeral: notaGeral, fatorDose: fatorDose, lerNome: lerNome, alegacoes: alegacoes, deComplexo: deComplexo, REGULADO: REGULADO, BALCAO: BALCAO, marcos: marcos, eMarco1: eMarco1, CATEGORIAS: CATEGORIAS, TETO_CAMINHO: TETO_CAMINHO, SEM_NOTA: SEM_NOTA, TETO1: MARCO1, TETO_LEGAL: TETO_LEGAL, DOSE: DOSE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.NotaFormula = api;
 })(typeof window !== 'undefined' ? window : this);
