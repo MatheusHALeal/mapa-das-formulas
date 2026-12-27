@@ -108,6 +108,7 @@
       : `A marca diz <b>${pc(v)} de ${nm(s)}</b>, mas a lista não está em ordem de quantidade, então não dá para conferir. A nota trata a dose como incerta.`);
     return `<div class="orig alega"><p class="orig-t">O que a marca diz e o que a lista sugere</p>${t.map(x => `<p>${x}</p>`).join('')}${l.some(a => a[3] !== 'x') ? '<p>Não prova que a marca esteja errada: ela pode contar o peso da matéria-prima inteira, e a lista do cadastro pode estar fora de ordem.</p>' : ''}</div>`; }
   function motivoDose(d) { if (d.declarada || d.semProva || d.complexo) return '';
+    if (d.abaixo && d.abaixo === d.slug) return 'Quase nunca passa de 1% em cosmético, em qualquer lugar da lista.';
     if (d.abaixo) return `Vem depois de ${nomeIng(d.abaixo)}: daí para baixo, quase tudo tem menos de 1%.`;
     const med = NF.DOSE.a * Math.pow(d.pos, -NF.DOSE.b), l = [];
     if (d.teto && d.teto <= med * 2 && d.teto < 100 / d.pos) l.push(`vem depois de ${nomeIng(d.tetoPor)}, então não passa de ${pc(d.teto)}`);

@@ -24,8 +24,14 @@
     'ceramide-np', 'ceramide-ap', 'ceramide-ns', 'ceramide-1', 'cholesterol', 'hyaluronic-acid', 'hydrolyzed-hyaluronic-acid', 'hydrolyzed-sodium-hyaluronate',
     'sodium-acetylated-hyaluronate', 'sodium-hyaluronate-crosspolymer', 'capryloyl-salicylic-acid', 'ubiquinone', 'beta-glucan', 'dextran'];
   var MARCO1_RX = /peptide-\d|oligopeptide|polypeptide|^ci-\d/;   // peptídeos entram em partes por milhão; corantes, em frações de 1%
+  // Retinoides (explora_retinol.js, 27/12/2026): em 40 rótulos de 19 marcas com a porcentagem, nenhum passa de 1% (mediana perto de
+  // 0,2%), e a União Europeia limita retinol, acetato e palmitato a 0,3% no rosto (Regulamento 2024/996). Depois deles sobra de 0% a
+  // 13% da base da lista, como nos outros marcos. A posição sozinha sugeria de 1% a 10%. Além de marco, o próprio retinoide fica
+  // abaixo de 1% mesmo quando aparece no alto de uma lista fora de ordem (até o 3º lugar ele é a estrela na frente, e não serve de marco).
+  var RETINOIDE = /^(retinol|retinal|hydroxypinacolone-retinoate|retinyl-(palmitate|acetate|propionate|linoleate|retinoate))$/;
+  function linhaDe(s, k, linha) { return RETINOIDE.test(s) && (linha < 0 || linha > k) ? k : linha; }
   var m1 = {}; MARCO1.forEach(function (s) { m1[s] = 1; });
-  function eMarco1(s) { return !!m1[s] || MARCO1_RX.test(s); }
+  function eMarco1(s) { return !!m1[s] || MARCO1_RX.test(s) || RETINOIDE.test(s); }
   // 2. Tetos legais: o máximo permitido para o próprio ingrediente (o maior entre União Europeia e Estados Unidos).
   //    Quem vem depois dele na lista não passa disso.
   var TETO_LEGAL = { 'salicylic-acid': 2, 'butyl-methoxydibenzoylmethane': 5, 'ethylhexyl-salicylate': 5, 'octocrylene': 10, 'homosalate': 15, 'ethylhexyl-methoxycinnamate': 10, 'benzophenone-3': 6, 'titanium-dioxide': 25, 'zinc-oxide': 25,
@@ -47,7 +53,7 @@
     // rótulo de remédio de balcão americano: os ativos vêm num bloco antes da água, fora de ordem. Marcos desse bloco não valem.
     if (agua > 0) for (i = 0; i < agua; i++) if (dec[slugs[i]] && dec[slugs[i]] < 30) ini = agua - 1;
     var linha = -1, linhaPor = null;
-    for (i = ini + 1; i < n; i++) { v = dec[slugs[i]]; if ((eMarco1(slugs[i]) && !foraDeOrdem(slugs, i, agua)) || (v && v <= 1 && cabe(i, v))) { linha = i + 1; linhaPor = slugs[i]; break; } }
+    for (i = ini + 1; i < n; i++) { v = dec[slugs[i]]; if ((eMarco1(slugs[i]) && !(i < 3 && RETINOIDE.test(slugs[i])) && !foraDeOrdem(slugs, i, agua)) || (v && v <= 1 && cabe(i, v))) { linha = i + 1; linhaPor = slugs[i]; break; } }
     var U = [], UP = [], L = [], LP = [], u = null, up = null, l = null, lp = null, t;
     for (i = 0; i < n; i++) { U[i] = u; UP[i] = up; if (i <= ini) continue; s = slugs[i]; v = dec[s]; t = v && cabe(i, v) ? Math.max(1, v) : TETO_LEGAL[s] || null; if (t != null && (u == null || t < u)) { u = t; up = s; } }
     for (i = n - 1; i >= 0; i--) { L[i] = l; LP[i] = lp; if (i <= ini) continue; v = dec[slugs[i]]; if (v && v >= 1 && cabe(i, v) && (linha < 0 || i + 1 < linha) && (l == null || v > l)) { l = v; lp = slugs[i]; } }   // declarado depois da linha do 1% está fora de ordem (bloco de ativos no fim): não serve de piso
@@ -161,7 +167,7 @@
   var BANDA_CORTE = 5;
   function bandas(slugs, dec, M) {
     var out = [], i, k, v, acima, md;
-    for (i = 0; i < slugs.length; i++) { k = i + 1; v = dec[slugs[i]]; acima = M.linha < 0 ? k <= 13 : k < M.linha;
+    for (i = 0; i < slugs.length; i++) { k = i + 1; v = dec[slugs[i]]; acima = M.linha < 0 ? k <= 13 && !RETINOIDE.test(slugs[i]) : k < M.linha;
       if (i <= M.ini) out.push(-1);
       else if (v) out.push(v >= BANDA_CORTE ? 0 : v >= 1 ? 1 : 2);
       else if (!acima) out.push(2);
@@ -189,6 +195,8 @@
     var soAntes = nums.length > 1 && nums.every(function (x) { return x.ant; });
     nums.forEach(function (x) { var a = soAntes ? x.ant : x.dep || x.ant; if (a) out.push({ alvo: a, v: x.v }); });
     if (!out.some(function (o) { return o.alvo === '@vitamina-c'; }) && (m = /\bc\s?(10|15|20)\b/i.exec(nome))) out.push({ alvo: '@vitamina-c', v: +m[1] });
+    // "Retinol 0.5", sem o sinal de %: nos quatro rótulos que trazem também a porcentagem na lista, os dois números batem
+    if (!out.some(function (o) { return /^retin/.test(o.alvo); }) && (m = /\b(retinol|retinal)(?: puro| pure)? (0[.,]\d+|1[.,]0)(?![\d.,]*\s*%)/i.exec(nome))) out.push({ alvo: m[1].toLowerCase(), v: parseFloat(m[2].replace(',', '.')) });
     return out;
   }
   var BALCAO = /^(salicylic-acid|colloidal-oatmeal|allantoin|dimethicone|petrolatum|glycerin|mineral-oil|paraffinum-liquidum|lanolin|menthol|camphor|hydrocortisone|pramoxine.*|lidocaine.*|resorcinol|hydroquinone|zinc-acetate|calamine|cocos-nucifera-oil)$/, FOLGA = 1.5;
@@ -214,7 +222,7 @@
       var k = slugs.indexOf(x[0]) + 1, f;
       if (deComplexo(texto || nome || '', x[1])) { aleg.push([x[0], x[1], 0, 'x', x[2]]); novas[x[0]] = -x[1]; return; }
       if (semOrdem) { aleg.push([x[0], x[1], 0, 'o', x[2]]); return; }
-      f = faixa(k, M.linha, M.teto[k - 1], M.piso[k - 1]);
+      f = faixa(k, linhaDe(x[0], k, M.linha), M.teto[k - 1], M.piso[k - 1]);
       if (x[1] <= 100 / k * 1.05 && ((k <= 3 && f.acima) || k === 1 || x[1] <= f.hi * FOLGA)) { novas[x[0]] = x[1]; aleg.push([x[0], x[1], x[1], 'c', x[2]]); }
       else { var u = Math.round(f.hi * 100) / 100; novas[x[0]] = u; aleg.push([x[0], x[1], u, 't', x[2]]); } });
     // várias formas somadas: a alegação não entra na nota; se nem somando o topo da faixa de cada uma se chega nela, a ficha mostra
@@ -257,11 +265,11 @@
           var F = familias[r[0]], f = F.formas[r[1]], cps = chaves(F, f); if (!cps.length) return;
           var decl = dec[s] || null;
           var ev = f.e != null ? f.e : f.evidencia, semProva = ev === 1;   // sem nenhum dado positivo em pessoas: aparece, mas não soma
-          var fd = semProva ? 0 : semOrdem && !decl ? .3 : fatorDose(i + 1, linha, f.dose == null ? null : f.dose, decl, M.teto[i], M.piso[i]);
+          var fd = semProva ? 0 : semOrdem && !decl ? .3 : fatorDose(i + 1, linhaDe(s, i + 1, linha), f.dose == null ? null : f.dose, decl, M.teto[i], M.piso[i]);
           var complexo = conc && conc[s] < 0; if (complexo) fd = Math.min(fd, .3);
-          var acima = linha < 0 ? i + 1 <= 13 : i + 1 < linha;
+          var lk = linhaDe(s, i + 1, linha), acima = lk < 0 ? i + 1 <= 13 : i + 1 < lk;
           var d = { fam: r[0], forma: r[1], slug: s, pos: i + 1, fator: Math.round(fd * 100), fd: fd, declarada: decl || 0, complexo: complexo ? -conc[s] : 0, semProva: semProva, nota: f.nota,
-            abaixo: !semOrdem && !acima ? (M.linhaPor || '') : '', teto: acima && M.teto[i] != null ? M.teto[i] : 0, tetoPor: acima && M.teto[i] != null ? M.tetoPor[i] : '', piso: acima && M.piso[i] != null ? M.piso[i] : 0, pisoPor: acima && M.piso[i] != null ? M.pisoPor[i] : '' };
+            abaixo: !semOrdem && !acima ? (lk !== linha ? s : M.linhaPor || '') : '', teto: acima && M.teto[i] != null ? M.teto[i] : 0, tetoPor: acima && M.teto[i] != null ? M.tetoPor[i] : '', piso: acima && M.piso[i] != null ? M.piso[i] : 0, pisoPor: acima && M.piso[i] != null ? M.pisoPor[i] : '' };
           cps.forEach(function (ch) {
             var P = pil[ch] || (pil[ch] = { por: {}, det: [] }), k = r[0] + '.' + r[1], a = P.por[k];
             // dois nomes de rótulo da mesma entrada (a dupla do Matrixyl 3000, dois extratos de alcaçuz) contam uma vez só: vale o de maior dose
