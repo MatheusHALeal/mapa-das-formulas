@@ -16,7 +16,13 @@
   //    Saíram da lista antiga o hialuronato, a soda e o ácido cítrico: depois deles 16% a 30% dos declarados passam de 1%.
   var MARCO1 = ['phenoxyethanol', 'chlorphenesin', 'methylparaben', 'propylparaben', 'ethylparaben', 'butylparaben', 'benzyl-alcohol', 'dehydroacetic-acid', 'sodium-dehydroacetate', 'potassium-sorbate', 'sorbic-acid', 'sodium-benzoate', 'benzoic-acid', 'caprylhydroxamic-acid', 'o-cymen-5-ol', 'bht',
     'disodium-edta', 'tetrasodium-edta', 'trisodium-ethylenediamine-disuccinate', 'sodium-phytate', 'tetrasodium-glutamate-diacetate', 'xanthan-gum', 'carbomer', 'acrylates-c10-30-alkyl-acrylate-crosspolymer', 'parfum', 'fragrance', 'ethylhexylglycerin', 'caprylyl-glycol',
-    'tocopherol', 'tocopheryl-acetate', 'allantoin', 'tromethamine', 'hydrogenated-lecithin', 'bisabolol', 'stearic-acid', 'polysorbate-20', 'adenosine', 'dipotassium-glycyrrhizate', 'limonene', 'linalool'];
+    'tocopherol', 'tocopheryl-acetate', 'allantoin', 'tromethamine', 'hydrogenated-lecithin', 'bisabolol', 'stearic-acid', 'polysorbate-20', 'adenosine', 'dipotassium-glycyrrhizate', 'limonene', 'linalool',
+    // Do levantamento de uso do CIR (fontes/tetos-cir.json): o máximo informado pela indústria em produto que fica na pele é de 0,5%
+    // ou menos, e a ordem das listas confirma (explora_ordem_marcos.js: depois deles sobram de 4% a 17% dos ingredientes de base,
+    // como nos marcos acima; em quem não é marco, 25% ou mais). Tetos do CIR acima de 1% ficaram de fora: são levantamento, não
+    // limite (pantenol: 6% no CIR, 10% em rótulos), e nos extratos o rótulo conta a solução inteira.
+    'ceramide-np', 'ceramide-ap', 'ceramide-ns', 'ceramide-1', 'cholesterol', 'hyaluronic-acid', 'hydrolyzed-hyaluronic-acid', 'hydrolyzed-sodium-hyaluronate',
+    'sodium-acetylated-hyaluronate', 'sodium-hyaluronate-crosspolymer', 'capryloyl-salicylic-acid', 'ubiquinone', 'beta-glucan', 'dextran'];
   var MARCO1_RX = /peptide-\d|oligopeptide|polypeptide|^ci-\d/;   // peptídeos entram em partes por milhão; corantes, em frações de 1%
   var m1 = {}; MARCO1.forEach(function (s) { m1[s] = 1; });
   function eMarco1(s) { return !!m1[s] || MARCO1_RX.test(s); }
@@ -28,6 +34,12 @@
   // 3. Vizinhos com porcentagem declarada (no rótulo ou no nome): quem vem depois não passa dela, quem vem antes não fica abaixo.
   //    É o marco que mais ajuda. Testado em marcas fora do ajuste, o erro da estimativa (Brier) caiu de 0,087 para 0,067 com
   //    os três marcos juntos. "Tetos típicos" tirados dos dados (depois da glicerina, até 5%) pioraram a previsão e ficaram de fora.
+  // Um marco só vale se a lista estiver em ordem ali. Muitas marcas põem o ingrediente-estrela na frente (Q10 ou ácido hialurônico
+  // antes da água): marco antes da água, ou seguido de vários ingredientes de base, está fora de ordem e é pulado.
+  var DE_BASE = {}; ['glycerin', 'butylene-glycol', 'propanediol', 'dipropylene-glycol', 'dimethicone', 'cyclopentasiloxane', 'caprylic-capric-triglyceride', 'cetearyl-alcohol', 'glyceryl-stearate', 'butyrospermum-parkii-butter', 'squalane', 'paraffinum-liquidum',
+    'c12-15-alkyl-benzoate', 'dicaprylyl-carbonate', 'cetyl-ethylhexanoate', 'niacinamide', 'alcohol-denat', 'isononyl-isononanoate', 'petrolatum', 'octyldodecanol', 'diisopropyl-sebacate'].forEach(function (s) { DE_BASE[s] = 1; });
+  var BASE_MAX = 5;
+  function foraDeOrdem(slugs, i, agua) { if (i < agua) return true; for (var n = 0, j = i + 1; j < slugs.length; j++) if (DE_BASE[slugs[j]] && ++n >= BASE_MAX) return true; return false; }
   // dec: { slug: % declarada }. Devolve, por posição, o teto e o piso que os marcos impõem, e a linha do 1%.
   function marcos(slugs, dec) {
     var n = slugs.length, agua = slugs.indexOf('water'), ini = -1, i, v, s;
@@ -35,7 +47,7 @@
     // rótulo de remédio de balcão americano: os ativos vêm num bloco antes da água, fora de ordem. Marcos desse bloco não valem.
     if (agua > 0) for (i = 0; i < agua; i++) if (dec[slugs[i]] && dec[slugs[i]] < 30) ini = agua - 1;
     var linha = -1, linhaPor = null;
-    for (i = ini + 1; i < n; i++) { v = dec[slugs[i]]; if (eMarco1(slugs[i]) || (v && v <= 1 && cabe(i, v))) { linha = i + 1; linhaPor = slugs[i]; break; } }
+    for (i = ini + 1; i < n; i++) { v = dec[slugs[i]]; if ((eMarco1(slugs[i]) && !foraDeOrdem(slugs, i, agua)) || (v && v <= 1 && cabe(i, v))) { linha = i + 1; linhaPor = slugs[i]; break; } }
     var U = [], UP = [], L = [], LP = [], u = null, up = null, l = null, lp = null, t;
     for (i = 0; i < n; i++) { U[i] = u; UP[i] = up; if (i <= ini) continue; s = slugs[i]; v = dec[s]; t = v && cabe(i, v) ? Math.max(1, v) : TETO_LEGAL[s] || null; if (t != null && (u == null || t < u)) { u = t; up = s; } }
     for (i = n - 1; i >= 0; i--) { L[i] = l; LP[i] = lp; if (i <= ini) continue; v = dec[slugs[i]]; if (v && v >= 1 && cabe(i, v) && (linha < 0 || i + 1 < linha) && (l == null || v > l)) { l = v; lp = slugs[i]; } }   // declarado depois da linha do 1% está fora de ordem (bloco de ativos no fim): não serve de piso
