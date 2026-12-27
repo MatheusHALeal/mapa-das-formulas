@@ -76,8 +76,9 @@
   const FAIXA = new Map((D.resumoNotas || []).map(r => [r.id, r]));
   const FRASE = (cat, v) => { const q = FAIXA.get(cat); if (!q) return ''; return v >= q.q90 ? 'entre as 10% mais altas do catálogo' : v >= q.q75 ? 'no quarto de cima do catálogo' : v >= q.q50 ? 'na metade de cima do catálogo' : v >= q.q25 ? 'na metade de baixo do catálogo' : 'entre as mais baixas do catálogo'; };
   // cadastro com cara de erro: kit ou lista que não fecha fica sem nota; lista em ordem alfabética conta só o que tem porcentagem declarada
-  function notasDe(n) { return MOTOR && !(n.sus & (D.semNotaSusp || 0)) ? MOTOR.avalia(n.l.map(g => ING[g].s), CONC.get(n.i) || {}, n.n, D.tipos[n.t], !!(n.sus & (D.semOrdem || 0))) : null; }
+  function notasDe(n) { return MOTOR && !(n.sus & (D.semNotaSusp || 0)) ? MOTOR.avalia(n.l.map(g => ING[g].s), CONC.get(n.i) || {}, n.n, D.tipos[n.t], n.sus & 8 ? 1 : n.sus & D.preparo ? 2 : 0) : null; }
   function blocoSuspeita(n) { if (!n.sus || !D.suspeitas) return ''; const l = D.suspeitas.filter(([b]) => n.sus & b).map(([b, t]) => b === 16 && n.susN ? `O nome do produto cita ${esc(n.susN)}, que não está na lista.` : t);
+    if (n.sus === D.preparo) return `<div class="alerta"><strong>Nesta lista, a ordem não indica a quantidade</strong><p>${l[0]} Nesses casos, usamos na nota a dose mais comum do ingrediente em outras fórmulas. A nota fica menos precisa.</p></div>`;
     return `<div class="alerta"><strong>Este cadastro tem cara de erro</strong><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul><p>O catálogo é preenchido por usuários. Compare com o frasco antes de confiar nesta lista.${n.sus & (D.semNotaSusp || 0) ? ' Por isso este produto ficou sem nota.' : ''}</p></div>`; }
   // como os grupos viram a nota da categoria, em uma frase com os números do próprio produto
   function comoJunta(C, c) { const ps = c.pilares;
@@ -108,6 +109,8 @@
       : `A marca diz <b>${pc(v)} de ${nm(s)}</b>, mas a lista não está em ordem de quantidade, então não dá para conferir. A nota trata a dose como incerta.`);
     return `<div class="orig alega"><p class="orig-t">O que a marca diz e o que a lista sugere</p>${t.map(x => `<p>${x}</p>`).join('')}${l.some(a => a[3] !== 'x') ? '<p>Não prova que a marca esteja errada: ela pode contar o peso da matéria-prima inteira, e a lista do cadastro pode estar fora de ordem.</p>' : ''}</div>`; }
   function motivoDose(d) { if (d.declarada || d.semProva || d.complexo) return '';
+    if (d.semTipica) return 'A posição nesta lista não indica a quantidade, e poucas fórmulas o usam para comparar: contamos uma chance fixa de 30%.';
+    if (d.tipica) return 'A posição nesta lista não indica a quantidade: contamos a dose mais comum dele em outras fórmulas.';
     if (d.abaixo && d.abaixo === d.slug) return 'Quase nunca passa de 1% em cosmético, em qualquer lugar da lista.';
     if (d.abaixo) return `Vem depois de ${nomeIng(d.abaixo)}: daí para baixo, quase tudo tem menos de 1%.`;
     const med = NF.DOSE.a * Math.pow(d.pos, -NF.DOSE.b), l = [];
@@ -118,8 +121,8 @@
   const LIMP = NF && NF.criaLimpeza && D.limpeza ? NF.criaLimpeza(D.limpeza) : null, TENS_ING = new Map();
   if (LIMP) D.limpeza.formas.forEach((f, k) => f.ing.forEach(g => TENS_ING.set(g, k)));
   const provaTxt = p => p >= 5 ? 'dois ou mais estudos em pessoas, com comparação direta' : p === 4 ? 'um estudo em pessoas, com comparação direta' : p === 3 ? 'dados em pessoas, mas sem comparação direta' : p === 2 ? 'só testes de laboratório' : 'sem dado: nota posta por semelhança química';
-  function blocoLimpeza(n) { if (!LIMP || D.tipos[n.t] !== 'Limpeza' || n.sus & ((D.semNotaSusp || 0) | (D.semOrdem || 0))) return '';
-    const r = LIMP.avalia(n.l.map(g => ING[g].s), 'Limpeza'), L = D.limpeza, q = L.resumo, nm = d => L.formas[d.forma].nome.split(' (')[0];
+  function blocoLimpeza(n) { if (!LIMP || D.tipos[n.t] !== 'Limpeza' || n.sus & ((D.semNotaSusp || 0) | 8)) return '';
+    const r = LIMP.avalia(n.l.map(g => ING[g].s), 'Limpeza', !!(n.sus & D.preparo)), L = D.limpeza, q = L.resumo, nm = d => L.formas[d.forma].nome.split(' (')[0];
     let h = '<h4>Suavidade da limpeza <span class="rasc">rascunho</span></h4>';
     const peq = r.det.filter(d => !d.peso);
     if (r.semEspuma) return h + `<p class="dica">Este produto não tem tensoativo de espuma em quantidade que conte: limpa por óleo, emulsão ou micelas. Fica fora desta escala, que só compara tensoativos de espuma.${peq.length ? ' Abaixo da linha do 1%, tem ' + esc(juntaE(peq.map(nm))).toLowerCase() + '.' : ''}</p>`;

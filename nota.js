@@ -46,6 +46,26 @@
     'c12-15-alkyl-benzoate', 'dicaprylyl-carbonate', 'cetyl-ethylhexanoate', 'niacinamide', 'alcohol-denat', 'isononyl-isononanoate', 'petrolatum', 'octyldodecanol', 'diisopropyl-sebacate'].forEach(function (s) { DE_BASE[s] = 1; });
   var BASE_MAX = 5;
   function foraDeOrdem(slugs, i, agua) { if (i < agua) return true; for (var n = 0, j = i + 1; j < slugs.length; j++) if (DE_BASE[slugs[j]] && ++n >= BASE_MAX) return true; return false; }
+  // Lista na ordem de preparo (explora_preparo.js, 27/12/2026). Algumas marcas escrevem os ingredientes na ordem em que entram no tanque:
+  // água, quelante, espessante, e só depois os solventes, os óleos e os ativos. Aí a posição não diz quanto há de cada um. O sinal é
+  // o quelante (EDTA, gliconato, fitato: décimos de 1%) até o 4º lugar, com solventes, óleos, tensoativos ou filtros depois dele.
+  // O espessante no alto, sozinho, também acontece em sérum simples e em ordem: só serve de sinal no conjunto da marca.
+  // Devolve 2 (quelante no alto), 1 (só espessante no alto, com base oleosa depois) ou 0.
+  var QUELANTE = /^(disodium-edta|tetrasodium-edta|sodium-gluconate|sodium-phytate|trisodium-ethylenediamine-disuccinate|tetrasodium-glutamate-diacetate)$/;
+  var ESPESSA = /^(xanthan-gum|carbomer|acrylates-c10-30-alkyl-acrylate-crosspolymer|polyacrylate-crosspolymer-6|sodium-polyacryloyldimethyl-taurate|hydroxyethylcellulose)$/;
+  var OLEOSO = /^(caprylic-capric-triglyceride|cetearyl-alcohol|cetyl-alcohol|glyceryl-stearate|peg-100-stearate|steareth-2|steareth-21|butyrospermum-parkii-butter|squalane|paraffinum-liquidum|c12-15-alkyl-benzoate|dicaprylyl-carbonate|coco-caprylate-caprate|cetyl-ethylhexanoate|isononyl-isononanoate|petrolatum|octyldodecanol|diisopropyl-sebacate|sodium-laureth-sulfate|cocamidopropyl-betaine|decyl-glucoside|coco-glucoside|butyl-methoxydibenzoylmethane|ethylhexyl-salicylate|octocrylene|homosalate|bis-ethylhexyloxyphenol-methoxyphenyl-triazine|phenylbenzimidazole-sulfonic-acid|helianthus-annuus-seed-oil|cyclopentasiloxane|dimethicone)$/;
+  var AGUADO = /^(glycerin|butylene-glycol|propanediol|dipropylene-glycol|pentylene-glycol|ethoxydiglycol|dimethyl-isosorbide|niacinamide|alcohol-denat|urea|glycolic-acid|lactic-acid)$/;
+  // onde a posição deixa de valer numa lista de preparo: o primeiro quelante ou espessante até o 4º lugar, ou o primeiro marco do 1%
+  function corteDoPreparo(slugs, linha) { for (var j = Math.max(1, slugs.indexOf('water') + 1); j < 4 && j < slugs.length; j++) if (QUELANTE.test(slugs[j]) || ESPESSA.test(slugs[j]) || m1[slugs[j]]) return linha < 0 ? j + 1 : Math.min(linha, j + 1); return linha; }
+  function ordemDePreparo(slugs) {
+    var w = slugs.indexOf('water'), k = -1, quel = false, j, ol = 0, ag = 0;
+    if (slugs.length < 8 || w < 0 || w > 1) return 0;
+    for (j = w + 1; j < 4; j++) { if (QUELANTE.test(slugs[j])) { quel = true; if (k < 0) k = j; } else if (ESPESSA.test(slugs[j]) && k < 0) k = j; }
+    if (k < 0) return 0;
+    for (j = k + 1; j < slugs.length; j++) { if (OLEOSO.test(slugs[j])) ol++; else if (AGUADO.test(slugs[j])) ag++; }
+    if (quel) return ol + ag >= 3 || (ol && ol + ag >= 2) ? 2 : 0;
+    return ol >= 2 && ol + ag >= 3 ? 1 : 0;
+  }
   // dec: { slug: % declarada }. Devolve, por posição, o teto e o piso que os marcos impõem, e a linha do 1%.
   function marcos(slugs, dec) {
     var n = slugs.length, agua = slugs.indexOf('water'), ini = -1, i, v, s;
@@ -256,20 +276,23 @@
     function declara(slugs, conc) { var dec = {}; for (var k in (conc || {})) if (conc[k] > 0) dec[k] = +conc[k]; return dec; }
     // para a lista do produto: as declaradas, os marcos e a banda de cada posição
     function doses(slugs, conc, nome) { var dec = declara(slugs, conc), M = marcos(slugs, dec); return { dec: dec, M: M, bandas: bandas(slugs, dec, M) }; }
+    // semOrdem: 1 ou true = ordem alfabética (nenhuma posição vale); 2 = ordem de preparo (a posição vale até o corte; depois dele, a chance típica)
     function avalia(slugs, conc, nome, tipo, semOrdem) {
+      var preparo = semOrdem === 2; if (preparo) semOrdem = false;
       if (tipo && SEM_NOTA.indexOf(tipo) >= 0) return null;
       var pil = {}, dec = declara(slugs, conc);
-      var M = semOrdem ? { linha: -1, teto: [], piso: [], tetoPor: [], pisoPor: [] } : marcos(slugs, dec), linha = M.linha;
+      var M = semOrdem ? { linha: -1, teto: [], piso: [], tetoPor: [], pisoPor: [] } : marcos(slugs, dec), linha = preparo ? corteDoPreparo(slugs, M.linha) : M.linha;
       slugs.forEach(function (s, i) {
         (porSlug[s] || []).forEach(function (r) {
           var F = familias[r[0]], f = F.formas[r[1]], cps = chaves(F, f); if (!cps.length) return;
           var decl = dec[s] || null;
           var ev = f.e != null ? f.e : f.evidencia, semProva = ev === 1;   // sem nenhum dado positivo em pessoas: aparece, mas não soma
-          var fd = semProva ? 0 : semOrdem && !decl ? .3 : fatorDose(i + 1, linhaDe(s, i + 1, linha), f.dose == null ? null : f.dose, decl, M.teto[i], M.piso[i]);
+          var solto = semOrdem || (preparo && linha > 0 && i + 1 >= linha);   // a posição não diz nada sobre este
+          var fd = semProva ? 0 : solto && !decl ? (preparo && f.tip && f.tip[s] != null ? f.tip[s] : .3) : fatorDose(i + 1, linhaDe(s, i + 1, linha), f.dose == null ? null : f.dose, decl, M.teto[i], M.piso[i]);
           var complexo = conc && conc[s] < 0; if (complexo) fd = Math.min(fd, .3);
           var lk = linhaDe(s, i + 1, linha), acima = lk < 0 ? i + 1 <= 13 : i + 1 < lk;
           var d = { fam: r[0], forma: r[1], slug: s, pos: i + 1, fator: Math.round(fd * 100), fd: fd, declarada: decl || 0, complexo: complexo ? -conc[s] : 0, semProva: semProva, nota: f.nota,
-            abaixo: !semOrdem && !acima ? (lk !== linha ? s : M.linhaPor || '') : '', teto: acima && M.teto[i] != null ? M.teto[i] : 0, tetoPor: acima && M.teto[i] != null ? M.tetoPor[i] : '', piso: acima && M.piso[i] != null ? M.piso[i] : 0, pisoPor: acima && M.piso[i] != null ? M.pisoPor[i] : '' };
+            tipica: !!solto && preparo && !decl, semTipica: !!solto && preparo && !decl && !semProva && !(f.tip && f.tip[s] != null), abaixo: !solto && !acima ? (lk !== linha ? s : M.linhaPor || '') : '', teto: acima && M.teto[i] != null ? M.teto[i] : 0, tetoPor: acima && M.teto[i] != null ? M.tetoPor[i] : '', piso: acima && M.piso[i] != null ? M.piso[i] : 0, pisoPor: acima && M.piso[i] != null ? M.pisoPor[i] : '' };
           cps.forEach(function (ch) {
             var P = pil[ch] || (pil[ch] = { por: {}, det: [] }), k = r[0] + '.' + r[1], a = P.por[k];
             // dois nomes de rótulo da mesma entrada (a dupla do Matrixyl 3000, dois extratos de alcaçuz) contam uma vez só: vale o de maior dose
@@ -318,10 +341,10 @@
     var por = {}, iSabao = -1;
     T.formas.forEach(function (f, k) { f.slugs.forEach(function (s) { por[s] = k; }); if (f.sabao) iSabao = k; });
     var de10 = function (m) { return Math.round((m - 1) / 4 * 100) / 10; };
-    function avalia(slugs, tipo) {
+    function avalia(slugs, tipo, preparo) {
       if (tipo !== 'Limpeza') return null;
       // linha do 1% própria da limpeza: ácido graxo e polissorbato 20 são marcos em creme, mas em limpador entram em quantidade alta
-      var linha = -1, j; for (j = 0; j < slugs.length; j++) if (eMarco1(slugs[j]) && !FORA_MARCO.test(slugs[j])) { linha = j + 1; break; }
+      var linha = -1, j; for (j = preparo ? 4 : 0; j < slugs.length; j++) if (eMarco1(slugs[j]) && !FORA_MARCO.test(slugs[j])) { linha = j + 1; break; }
       var acima = function (k) { return linha < 0 ? k <= 13 : k < linha; };   // k = posição, a partir de 1
       var peso = function (k) { return Math.min(100 / k, DOSE.a * Math.pow(k, -DOSE.b)); };
       var fam = {}, ordem = [], graxos = [], i, s, k, f;
@@ -343,6 +366,6 @@
     return { avalia: avalia, de10: de10 };
   }
 
-  var api = { faixa: faixa, bandas: bandas, criaLimpeza: criaLimpeza, cria: cria, notaDe: notaDe, notaGeral: notaGeral, fatorDose: fatorDose, lerNome: lerNome, alegacoes: alegacoes, deComplexo: deComplexo, REGULADO: REGULADO, BALCAO: BALCAO, marcos: marcos, eMarco1: eMarco1, CATEGORIAS: CATEGORIAS, TETO_CAMINHO: TETO_CAMINHO, SEM_NOTA: SEM_NOTA, TETO1: MARCO1, TETO_LEGAL: TETO_LEGAL, DOSE: DOSE };
+  var api = { ordemDePreparo: ordemDePreparo, corteDoPreparo: corteDoPreparo, faixa: faixa, bandas: bandas, criaLimpeza: criaLimpeza, cria: cria, notaDe: notaDe, notaGeral: notaGeral, fatorDose: fatorDose, lerNome: lerNome, alegacoes: alegacoes, deComplexo: deComplexo, REGULADO: REGULADO, BALCAO: BALCAO, marcos: marcos, eMarco1: eMarco1, CATEGORIAS: CATEGORIAS, TETO_CAMINHO: TETO_CAMINHO, SEM_NOTA: SEM_NOTA, TETO1: MARCO1, TETO_LEGAL: TETO_LEGAL, DOSE: DOSE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.NotaFormula = api;
 })(typeof window !== 'undefined' ? window : this);
