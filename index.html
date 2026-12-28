@@ -580,6 +580,13 @@ section.bloco > p.sub { background: var(--bg); box-shadow: 0 0 0 6px var(--bg); 
 @media (max-width: 700px) { .q-cena, .q-cena.res { grid-template-columns: 120px minmax(0, 1fr); grid-template-areas: "esp fala" "corpo corpo"; grid-template-rows: auto auto; gap: 14px 16px; } .esp, .q-cena.res .esp { padding: 7px 7px 6px; border-radius: 12px; background-size: 22px 22px; } .esp-prat { height: 30px; gap: 2px; border-bottom-width: 2px; margin: 0; } .esp.t-limp .fr-limp, .esp.t-ativo .fr-ativo, .esp.t-hid .fr-hid, .esp.t-prot .fr-prot, .esp.t-banho .fr-banho { width: 15px; } .esp-fala, .q-cena.res .esp-fala { align-self: center; font-size: 15.5px; padding: 9px 12px 10px; margin: 0; } .q-pf .fr { width: 34px; } .q-pf b { font-size: 10.5px; } .q-ops.q-ft { grid-template-columns: 1fr 1fr; } .q-ops.q-ft .q-op { padding: 10px; gap: 9px; } .q-ops.q-ft .q-ic { width: 28px; height: 28px; } .q-ops.q-ft b { font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { .esp .olho-a, .esp-fala.pop, .esp.sol-muito .x-sol .raios { animation: none; } .esp .e-x, .esp-prat .fr { transition: none; } }
 @media (max-width: 600px) { .quiz { padding: 16px 16px 18px; } .q-q { font-size: 22px; } .q-q span { font-size: 19px; } }
+/* ===== zonas e núcleos do mapa ===== */
+.zL i { display: inline-block; width: 18px; height: 14px; margin: 0 5px 0 9px; vertical-align: -2px; border-radius: 4px; border: 1px solid rgba(124, 77, 219, .4); } .zL .z0 { background: rgba(124, 77, 219, .13); } .zL .z1 { background: rgba(124, 77, 219, .28); } .zL .z2 { background: rgba(124, 77, 219, .47); border: 2px solid var(--ink); }
+.nucleos { margin-top: 18px; background: var(--card); border: 1px solid var(--line-2); border-radius: 18px; padding: 18px; } .nucleos h3 { font-size: 20px; margin: 0 0 6px; } .nucleos > p { max-width: 68ch; color: var(--ink-2); margin: 0 0 14px; } .nucleos .peq { font-size: 14px; color: var(--muted); margin: 14px 0 0; }
+.nucleos ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+.nucleos li { min-width: 0; background: var(--bg-2); border-radius: 14px; padding: 12px 14px; }
+.nucleos [data-nuc] { display: flex; gap: 11px; align-items: flex-start; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; } .nucleos [data-nuc] b { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--a1); color: #ffffff; font: 700 13px/26px var(--body); text-align: center; } .nucleos [data-nuc]:hover strong { text-decoration: underline; }
+.nucleos strong { display: block; font-size: 16px; line-height: 1.25; } .nucleos small { display: block; font-size: 14px; color: var(--ink-2); margin-top: 3px; } .nucleos li p { font-size: 14px; color: var(--muted); margin: 9px 0 0 37px; overflow-wrap: anywhere; } .nucleos .lk { display: block; width: fit-content; max-width: calc(100% - 37px); margin: 5px 0 0 37px; font-size: 14px; line-height: 1.35; text-align: left; overflow-wrap: anywhere; }
 /* ===== linhas da rede ===== */
 .ctrl label.chk { display: flex; align-items: center; gap: 8px; padding: 10px 0; text-transform: none; letter-spacing: 0; font: 500 15px var(--body); color: var(--ink-2); cursor: pointer; }
 .ctrl label.chk input { width: 18px; height: 18px; padding: 0; margin: 0; border-radius: 4px; accent-color: var(--ink); flex: none; }
@@ -696,13 +703,14 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
   <section class="bloco prim" id="explorar" data-vista="produtos">
     <span class="micro">Explorar</span>
     <h2>Agora o mapa é <em>seu</em></h2>
-    <p class="sub">Toque num ponto para abrir o perfil do produto: a lista de ingredientes na ordem do rótulo, as notas da fórmula, os prováveis dupes em outras marcas e as fórmulas mais parecidas. O perfil também diz de onde é a lista: o padrão do rótulo e o ano do cadastro. Aproxime com os botões, com dois dedos ou com Ctrl + rolagem do mouse; de perto, os pontos viram as embalagens. Com o mapa aproximado, arraste para andar por ele, e o botão da seta em círculo volta ao mapa inteiro. O último botão abre o mapa em tela cheia; para sair, use o botão no alto ou a tecla Esc. O tamanho do ponto segue a nota que você escolher: quanto maior, mais alta. Para ver em lista, desça até os <a href="#rankings">rankings</a>.</p>
+    <p class="sub">Toque num ponto para abrir o perfil do produto: a lista de ingredientes na ordem do rótulo, as notas da fórmula, os prováveis dupes em outras marcas e as fórmulas mais parecidas. O perfil também diz de onde é a lista: o padrão do rótulo e o ano do cadastro. Aproxime com os botões, com dois dedos ou com Ctrl + rolagem do mouse; de perto, os pontos viram as embalagens. Com o mapa aproximado, arraste para andar por ele, e o botão da seta em círculo volta ao mapa inteiro. O último botão abre o mapa em tela cheia; para sair, use o botão no alto ou a tecla Esc. O tamanho do ponto segue a nota que você escolher: quanto maior, mais alta. Marque <b>Zonas dos mais bem colocados</b> para ver onde as notas altas se juntam. Para ver em lista, desça até os <a href="#rankings">rankings</a>.</p>
     <div class="ctrl">
       <label class="busca">Produto<input id="busca" type="search" placeholder="nome ou marca" autocomplete="off"><div class="sug" id="sug" hidden></div></label>
       <label>Tamanho dos pontos<select id="tamanho"></select></label>
       <label>Destacar no mapa<select id="lente"></select></label>
       <label>Ingrediente<input id="ingBusca" type="search" list="ingLista" placeholder="ex.: niacinamide" autocomplete="off"><datalist id="ingLista"></datalist></label>
       <label class="chk"><input id="verLig" type="checkbox"><span>Mostrar todas as linhas</span></label>
+      <label class="chk"><input id="verZonas" type="checkbox"><span>Zonas dos mais bem colocados</span></label>
     </div>
     <div class="exp">
       <figure class="fig" id="fig2" aria-label="Mapa para explorar">
@@ -712,6 +720,7 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
         <figcaption class="legend" id="leg2"></figcaption>
       </figure>
     </div>
+    <div class="nucleos" id="nucleos" hidden></div>
   </section>
 
   <section class="bloco" id="rankings" data-vista="produtos">
