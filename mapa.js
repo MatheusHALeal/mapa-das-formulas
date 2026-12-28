@@ -585,7 +585,7 @@
     if (n.irm.length) h += `<p class="orig-v">Outras versões deste produto no mapa <span>(o número diz quanto cada uma se parece com esta, de 0 a 1)</span></p><div class="viz">` + n.irm.map(([q, s]) => linhaProd(q, `${fmt(s / 100, 2)}<small>${esc(origem(NOS[q]).curto)}</small>`)).join('') + '</div>';
     return h + '</div>'; }
   const fnPT = I => I.f.map(f => FUNC[D.funcoes[f]] || D.funcoes[f]);
-  const linhaProd = (q, extra, sub) => { const n = NOS[q]; return `<button type="button" class="lp" data-p="${q}">${foto(q, 38)}<span><small>${esc(D.marcas[n.m].nome)}</small><span>${esc(n.n)}</span>${sub ? `<em class="lps">${sub}</em>` : ''}</span><b>${extra}</b></button>`; };
+  const linhaProd = (q, extra, sub) => { const n = NOS[q]; return `<button type="button" class="lp" data-p="${q}">${foto(q, 38)}<span><small data-marca="${n.m}">${esc(D.marcas[n.m].nome)}</small><span>${esc(n.n)}</span>${sub ? `<em class="lps">${sub}</em>` : ''}</span><b>${extra}</b></button>`; };
   // provável dupe: o porquê (lista ou ativos) e o que ajuda a ler o par (mesmo grupo dono, dose diferente, preço por 100 ml ou g)
   const dupeSub = (n, [q, s, tipo, dif]) => { const o = NOS[q], l = [], da = D.marcas[n.m].dono, db = D.marcas[o.m].dono;
     if (da && da === db) l.push('as duas marcas são do mesmo grupo: ' + esc(da));
@@ -598,7 +598,7 @@
     return '<div class="orig preco"><p class="orig-t">Preço no Brasil</p>' + of.map(o => `<p class="pr-l"><b>${reais(o[0])}</b>${o[1] ? `<span>${fmt(o[1], o[1] % 1 ? 1 : 0)} ${o[2]} · ${reais(o[0] / o[1] * 100)} por 100 ${o[2]}</span>` : ''}${o[5] ? '' : '<em>sem estoque na consulta</em>'}<a href="${esc(o[4])}" target="_blank" rel="noopener">${esc((P.lojas && P.lojas[o[6]]) || P.loja)}: ${esc(o[3])}</a></p>`).join('')
       + `<p>${of.some(o => o[1]) ? 'O valor em destaque é o preço da embalagem. A conta por 100 ml ou 100 g ao lado só serve para comparar embalagens de tamanhos diferentes. ' : ''}Preços consultados em ${dataBR(P.data)} (${esc(P.loja)}). O produto da loja foi ligado a esta fórmula pelo nome: confira se é o mesmo. A lista de ingredientes daqui pode ser de outra versão do produto.</p></div>`; }
   function perfilProduto(i) { const n = NOS[i], m = D.marcas[n.m];
-    let h = `<div class="fcab">${foto(i, 92)}<div><span class="micro">Produto · ${esc(m.nome)}</span><h3>${esc(n.n)}</h3></div></div>`;
+    let h = `<div class="fcab">${foto(i, 92)}<div><span class="micro">Produto · ${window.linkMarca(D, n.m)}</span><h3>${esc(n.n)}</h3></div></div>`;
     h += `<p>${esc(D.tipos[n.t])} do grupo ${esc(D.grupos[n.g].nome)}, com ${n.q} ingrediente${n.q === 1 ? '' : 's'}. No mapa, fica na região <button type="button" class="lk" data-r="${n.c}">${esc(nomeCluster(n.c, true))}</button>.${n.q < 5 ? ' É uma lista curta: poucos produtos se parecem com ela, e por isso o ponto costuma ficar solto, na beira do bairro.' : ''}${m.dono && m.dono !== m.nome ? ' A marca pertence a ' + esc(m.dono) + '.' : ''}${n.rep > 1 ? ` ${n.rep} cadastros trazem esta mesma lista.` : ''}${n.outros.length ? ' Também aparece como ' + n.outros.map(esc).join('; ') + '.' : ''}</p>`;
     h += `<div class="acoes"><button type="button" data-mapa-p="${i}">Ver no mapa</button><a href="https://inkeedecoder.com/products/${encodeURI(n.s)}" target="_blank" rel="noopener">Abrir na fonte</a></div>`;
     h += blocoSuspeita(n);
@@ -674,7 +674,7 @@
   function pinta() { const [tipo, id] = pilha[pilha.length - 1]; gavIn.innerHTML = (pilha.length > 1 ? '<button type="button" class="volta" data-volta>← voltar</button>' : '') + (tipo === 'p' ? perfilProduto(id) : tipo === 'r' ? perfilRegiao(id) : perfilIngrediente(id)); gav.hidden = false; gavIn.scrollTop = 0;
     const slug = tipo === 'p' ? NOS[id].s : tipo === 'r' ? '' : ING[id].s; if (/^[a-z0-9-]{1,120}$/.test(slug)) { try { history.replaceState(null, '', '#' + tipo + '-' + slug); } catch (e) { } } }
   function abre(tipo, id) { const t = pilha[pilha.length - 1]; if (!t || t[0] !== tipo || t[1] !== id) pilha.push([tipo, id]); if (pilha.length > 30) pilha.shift(); pinta(); }
-  function fecha() { gav.hidden = true; pilha = []; try { history.replaceState(null, '', location.pathname + location.search + (abaAtual !== 'historia' ? '#' + abaAtual : '')); } catch (e) { } }
+  function fecha() { gav.hidden = true; pilha = []; if (window.PagMarca && window.PagMarca.fechou()) return; try { history.replaceState(null, '', location.pathname + location.search + (abaAtual !== 'historia' ? '#' + abaAtual : '')); } catch (e) { } }
   $('#perfilX').onclick = fecha; addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!gav.hidden) fecha(); else if (cheia()) telaCheia(false); });
   // som: botão do topo
   { const b = $('#somBtn'); if (b) { const pinta = () => { b.setAttribute('aria-pressed', String(!SOM.mudo)); b.setAttribute('aria-label', SOM.mudo ? 'Ligar o som' : 'Desligar o som'); b.title = SOM.mudo ? 'Som desligado' : 'Som ligado'; }; pinta(); b.onclick = () => { SOM.alterna(); pinta(); setTimeout(() => SOM.toca('gota'), 120); }; } }
@@ -703,13 +703,13 @@
     const mudou = nome !== abaAtual; if (mudou) { rolado[abaAtual] = scrollY; abaAtual = nome; document.documentElement.dataset.aba = nome; }
     document.querySelectorAll('a.aba').forEach(a => { if (a.getAttribute('href') === '#' + nome) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     if (mudou) { if (nome === 'historia') { mapa.resize(); mapa.draw(); } if (nome === 'produtos') { mapa2.resize(); atualiza(true); } tip(null); }
-    if (!/^#[pi]-/.test(location.hash) && (ABA_DE[location.hash.slice(1)] || 'historia') !== nome) { try { history.replaceState(null, '', location.pathname + location.search + '#' + nome); } catch (e) { } }
+    if (!/^#[pim]-/.test(location.hash) && (ABA_DE[location.hash.slice(1)] || 'historia') !== nome) { try { history.replaceState(null, '', location.pathname + location.search + '#' + nome); } catch (e) { } }
     if (semRolar) return;
     const el = alvo && alvo !== nome && document.getElementById(alvo), topo = ((document.querySelector('.topbar') || {}).offsetHeight || 57) + 8;
     scrollTo(0, el ? Math.max(0, scrollY + el.getBoundingClientRect().top - topo) : mudou ? rolado[nome] || 0 : 0);
     if (nome === 'historia') medeAtivo(); }
   function noMapa() { vaiAba('produtos', null, true); $('#fig2').scrollIntoView({ block: 'center' }); }
-  function daHash() { const h = location.hash.slice(1), m = /^([pi])-([a-z0-9-]+)$/.exec(h);
+  function daHash() { if (window.PagMarca && window.PagMarca.rota()) return; const h = location.hash.slice(1), m = /^([pi])-([a-z0-9-]+)$/.exec(h);
     if (m) { const id = m[1] === 'p' ? porSlug.get(m[2]) : ingSlug.get(m[2]); if (id != null) abre(m[1], id); return; }
     if (ABA_DE[h]) vaiAba(ABA_DE[h], h === 'topo' ? null : h); }
   // tocar na aba em que já se está volta ao começo dela (o endereço não muda, então não há hashchange)
@@ -723,6 +723,7 @@
       ${du ? `<article><h3>Os prováveis dupes</h3><p>É um produto de outra marca com a lista de ingredientes muito parecida, ou com os mesmos ativos e nota próxima numa base parecida. A ficha avisa quando as duas marcas são do mesmo dono e, se houver preço, quanto um sai mais barato.</p><p>Não garante a mesma textura nem o mesmo resultado na pele.</p><p class="ex">${fmt(du.n)} fórmulas têm um provável dupe. Nos pares de lista quase igual, ${fmt(Math.round(du.donoLista))}% são de marcas do mesmo dono.</p></article>` : ''}`;
     $('#guia').insertAdjacentHTML('afterend', `<p class="guia-pe">${ex ? `Para ver tudo isso numa ficha de verdade, <button type="button" class="lk" data-p="${D.caso}">abra o ${esc(D.marcas[ex.m].nome)} ${esc(ex.n)}</button>. ` : ''}As contas e os limites de cada uma estão em <a href="#metodo">Como foi feito</a>.</p>`); }
   if (window.montaRankings) window.montaRankings({ ...H, foto, notasDe, reais, noMapaCom(k, t) { selTam.value = k; lente.value = t >= 0 ? 't' + t : ''; if (t >= 0 && !lente.value) lente.value = ''; lenteIng = -1; $('#ingBusca').value = ''; mapa2.zoomU = null; atualiza(); noMapa(); } });
+  if (window.montaPaginaMarca) window.montaPaginaMarca({ ...H, foto, reais, ap, fnPT, dataBR, juntaE, vaiAba, aba: () => abaAtual, perfilFechado: () => gav.hidden, escondePerfil() { gav.hidden = true; pilha = []; } });
   addEventListener('hashchange', daHash); vaiAba(abaAtual, null, true); daHash();
   // busca: a mesma lógica serve a abertura (abre o perfil) e o explorador (centra no mapa)
   function ligaBusca(inp, sug, aoEscolher) {

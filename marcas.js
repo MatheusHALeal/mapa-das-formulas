@@ -60,14 +60,14 @@ ${s.length ? `<p>E há parentescos que nem grupo nem dono explicam:</p><ul class
 <p class="mc-dica">Toque numa marca para ver com quem ela mais se parece.</p>`; return; }
     const m = D.marcas[sel], v = viz[sel], ir = irmas(sel), max = Math.max(...v.map(x => forca(x[1])), .01);
     const lk = logoDe.get(sel), T = 40 * .84, O = (40 - T) / 2, selo = LG && lk != null ? `<i class="mc-selo" style="background-color:${LG.fundo[lk]};background-image:url(logos.jpg);background-size:${(LG.cols * T).toFixed(1)}px ${(LG.linhas * T).toFixed(1)}px;background-position:${(O - (lk % LG.cols) * T).toFixed(1)}px ${(O - Math.floor(lk / LG.cols) * T).toFixed(1)}px;border-color:${cor(m.g)}"></i>` : '';
-    painel.innerHTML = `<div class="mc-cab">${selo}<h3>${esc(m.nome)}</h3><button type="button" class="mc-x" data-fecha aria-label="Fechar">×</button></div>
+    painel.innerHTML = `<div class="mc-cab">${selo}<h3>${window.linkMarca(D, sel)}</h3><button type="button" class="mc-x" data-fecha aria-label="Fechar">×</button></div>
 <p class="mc-meta">${chip(m.g)}<span>${fmt(m.n)} fórmulas</span></p>
 <p class="mc-dono"><strong>Dono:</strong> ${esc(m.dono)}${m.pais ? ` (${esc(m.pais)})` : ''}.${m.donoObs ? ' ' + esc(m.donoObs) : ''}${ir.length ? ` Do mesmo dono no mapa: ${ir.map(y => `<button type="button" class="lk" data-m="${y}">${esc(D.marcas[y].nome)}</button>`).join(', ')}.` : ''}</p>
 <h4>Com quem mais se parece</h4>
 ${v.length ? `<ul class="mc-rank">${v.map(([y, l]) => `<li><button type="button" data-m="${y}"><span><i style="background:${cor(D.marcas[y].g)}"></i>${esc(D.marcas[y].nome)}${D.marcas[y].dono === m.dono ? '<em>mesmo dono</em>' : ''}</span><b>${vezes(l)}</b><u style="width:${Math.round(100 * forca(l) / max)}%"></u></button></li>`).join('')}</ul>
 <p class="mc-nota">O número diz quantas vezes mais os produtos das duas são vizinhos, comparado ao que o tamanho delas daria por acaso.</p>` : '<p class="mc-nota">Nenhuma outra marca chega perto o bastante: as receitas dela ficam à parte.</p>'}
 <p class="mc-meta2">${fmt(D.dentro[sel], 0)}% dos vizinhos de um produto ${esc(m.nome)} são da própria marca.</p>
-<div class="acoes"><button type="button" data-mapa-m="${sel}">Ver a marca no mapa dos produtos</button></div>`;
+<div class="acoes"><a href="#m-${window.slugMarca(m.nome)}" data-marca="${sel}">Abrir a página da marca</a><button type="button" data-mapa-m="${sel}">Ver a marca no mapa dos produtos</button></div>`;
   }
   function legenda() {
     const ng = D.grupos.map((g, k) => D.marcas.filter(m => m.g === k).length);
@@ -77,7 +77,7 @@ ${v.length ? `<ul class="mc-rank">${v.map(([y, l]) => `<li><button type="button"
   function escolhe(x, som) { sel = x === sel ? -1 : x; grupoSel = -1; if (som) SOM.toca('vidro'); legenda(); desenha(); pintaPainel(); }
 
   // ---------------- tabela (a mesma informação, sem depender da figura)
-  $('#mcTab').innerHTML = `<table><thead><tr><th>Marca</th><th>Grupo</th><th>Dono</th><th>Fórmulas</th><th>Mais parecida</th><th>2ª</th><th>3ª</th></tr></thead><tbody>${D.marcas.map((m, x) => [m, x]).sort((a, b) => a[0].g - b[0].g || b[0].n - a[0].n).map(([m, x]) => `<tr><td>${esc(m.nome)}</td><td>${esc(D.grupos[m.g].nome)}</td><td>${esc(m.dono)}</td><td>${fmt(m.n)}</td>${[0, 1, 2].map(j => viz[x][j] ? `<td>${esc(D.marcas[viz[x][j][0]].nome)} ${vezes(viz[x][j][1])}</td>` : '<td>—</td>').join('')}</tr>`).join('')}</tbody></table>`;
+  $('#mcTab').innerHTML = `<table><thead><tr><th>Marca</th><th>Grupo</th><th>Dono</th><th>Fórmulas</th><th>Mais parecida</th><th>2ª</th><th>3ª</th></tr></thead><tbody>${D.marcas.map((m, x) => [m, x]).sort((a, b) => a[0].g - b[0].g || b[0].n - a[0].n).map(([m, x]) => `<tr><td>${window.linkMarca(D, x)}</td><td>${esc(D.grupos[m.g].nome)}</td><td>${esc(m.dono)}</td><td>${fmt(m.n)}</td>${[0, 1, 2].map(j => viz[x][j] ? `<td>${esc(D.marcas[viz[x][j][0]].nome)} ${vezes(viz[x][j][1])}</td>` : '<td>—</td>').join('')}</tr>`).join('')}</tbody></table>`;
 
   // ---------------- eventos
   svg.addEventListener('click', e => { const g = e.target.closest('.mc-no'); if (g) escolhe(+g.dataset.m, true); else if (sel >= 0) escolhe(sel, false); });

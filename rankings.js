@@ -36,7 +36,7 @@ window.montaRankings = function (H) {
   function tipos(r) { const antes = selT.value, l = r.tipoFixo ? [r.tipoFixo] : (r.tipos || D.tipos.filter(t => NOS.some(n => tipo(n) === t && base(r, n)))); selT.innerHTML = (r.tipoFixo ? '' : '<option value="">Todos os tipos</option>') + l.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join(''); selT.value = l.includes(antes) ? antes : r.tipoFixo || ''; }
   const base = (r, n) => (r.campo ? n[r.campo] >= 1 && !(n.sus & (r.campo === 'ge' ? D.igualOutra : RUIM)) : !(n.sus & D.igualOutra)) && (!r.f || r.f(n));
   const val = (r, n) => r.val ? r.val(n) : n[r.campo];
-  const linha = (n, extra, sub, vers) => `<button type="button" class="lp" data-p="${n.i}">${foto(n.i, 44)}<span><small>${esc(marca(n))}</small><span>${esc(n.n)}</span>${sub || vers > 1 ? `<em class="lps">${[sub, vers > 1 ? `${vers} versões cadastradas` : ''].filter(Boolean).join(' · ')}</em>` : ''}</span><b>${extra}</b></button>`;
+  const linha = (n, extra, sub, vers) => `<button type="button" class="lp" data-p="${n.i}">${foto(n.i, 44)}<span><small data-marca="${n.m}">${esc(marca(n))}</small><span>${esc(n.n)}</span>${sub || vers > 1 ? `<em class="lps">${[sub, vers > 1 ? `${vers} versões cadastradas` : ''].filter(Boolean).join(' · ')}</em>` : ''}</span><b>${extra}</b></button>`;
   function pinta() { const r = atual(), esp = !!r.especial, t = selT.value, c = selC.value; selT.closest('label').hidden = esp || !!r.pares; selC.closest('label').hidden = esp || !!r.pares; mapa.hidden = !r.tam;
     const s = typeof r.txt === 'function' ? r.txt() : r.txt || ''; let h = '', total = 0;
     if (esp) { const x = r.especial(mostra); h = x.h; total = x.total; txt.innerHTML = x.txt; }
@@ -51,7 +51,7 @@ window.montaRankings = function (H) {
   function marcas(q) { const m = new Map(); NOS.forEach(n => { if (n.ge < 0) return; const o = m.get(n.m) || [0, 0]; o[0]++; if (n.ge >= 7.5) o[1]++; m.set(n.m, o); });
     const tot = NOS.filter(n => n.ge >= 7.5).length / NOS.filter(n => n.ge >= 0).length, l = [...m].filter(([, o]) => o[0] >= 15).map(([k, o]) => [k, o[0], o[1], o[1] / o[0]]).sort((a, b) => b[3] - a[3] || b[1] - a[1]);
     return { total: l.length, txt: `Que parte dos produtos de cada marca tem nota geral 7,5 ou mais. No catálogo inteiro são ${fmt(100 * tot)}%. Entram marcas com pelo menos 15 produtos avaliados. O número depende do que a marca vende: quem faz séruns de um ativo só, para combinar em casa, como a The Ordinary, cai nesta lista, porque a nota geral premia a fórmula que junta ativos.`,
-      h: l.slice(0, q).map(([k, n, a, p]) => `<button type="button" class="lp rkM" data-mapa-m="${k}"><span><small>${esc(D.grupos[D.marcas[k].g].nome)}</small><span>${esc(D.marcas[k].nome)}</span><i class="rkB" style="--w:${Math.round(100 * p)}%"></i></span><b>${fmt(100 * p)}%<small>${a} de ${n}</small></b></button>`).join('') }; }
+      h: l.slice(0, q).map(([k, n, a, p]) => `<button type="button" class="lp rkM" data-marca="${k}"><span><small>${esc(D.grupos[D.marcas[k].g].nome)}</small><span>${esc(D.marcas[k].nome)}</span><i class="rkB" style="--w:${Math.round(100 * p)}%"></i></span><b>${fmt(100 * p)}%<small>${a} de ${n}</small></b></button>`).join('') }; }
   // ---- ingredientes: a melhor nota de cada um, somando as famílias em que ele aparece ----
   let FORMAS = null; function formas() { if (FORMAS) return FORMAS; const m = new Map(); D.notas.forEach(F => F.formas.forEach(f => { if (!f.ing.length) return; const o = m.get(f.nome) || { nome: f.nome, n: 0, e: 0, nota: 0, g: f.ing[0], fam: [] }; o.n = Math.max(o.n, f.n); o.e = Math.max(o.e, f.e); if (f.nota > o.nota) o.nota = f.nota; const df = f.ing.reduce((a, b) => ING[b].df > ING[a].df ? b : a); if (ING[df].df > ING[o.g].df) o.g = df; o.fam.push([F.familia, f.nota]); m.set(f.nome, o); })); return FORMAS = [...m.values()]; }
   const linI = (o, b) => `<button type="button" class="lp" data-g="${o.g}"><span><span>${esc(o.nome)}</span><em class="lps">${o.fam.sort((a, b) => b[1] - a[1]).slice(0, 3).map(([f, n]) => `${esc(f)} ${fmt(n, 1)}`).join(' · ')}</em></span><b>${b}</b></button>`;
@@ -60,5 +60,5 @@ window.montaRankings = function (H) {
 
   selR.onchange = () => { mostra = PASSO; tipos(atual()); pinta(); }; selT.onchange = selC.onchange = () => { mostra = PASSO; pinta(); };
   mapa.onclick = () => noMapaCom(atual().tam, selT.value ? D.tipos.indexOf(selT.value) : -1);
-  tipos(atual()); selT.value = 'Sérum'; pinta(); window.__rk = { RK, pinta };
+  tipos(atual()); selT.value = 'Sérum'; pinta(); window.__rk = { RK, pinta, base, agrupa, agrupaChave: n => n.m + '|' + chato(n.n) };
 };

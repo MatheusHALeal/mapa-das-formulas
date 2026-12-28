@@ -658,6 +658,32 @@ section.bloco > p.sub { background: var(--bg); box-shadow: 0 0 0 6px var(--bg); 
 @media (max-width: 860px) { .hero-in { gap: 16px; } .hero-in > div:first-child { display: contents; } .hero .micro { order: 1; justify-self: start; } .hero h1 { order: 2; margin: 0; } .arm-col { order: 3; } .lead-wrap { order: 4; margin: 0 !important; } .buscona { order: 5; } .atalhos { order: 6; margin-top: 0; } .previa { order: 0; } }
 @media (prefers-reduced-motion: reduce) { .vira-in, .arm-porta, .arm-p { transition: none; } .armario.aberto .arm-p.caso { animation: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+/* ===== página da marca (pagina-marca.js): início ===== */
+:root:not([data-aba="marca"]) [data-vista="marca"] { display: none !important; }
+.lkM { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } .lkM:hover { text-decoration-thickness: 2px; }
+.viz button small[data-marca] { width: fit-content; max-width: 100%; padding: 5px 8px 3px 0; margin: -5px 0 -3px; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; } .viz button small[data-marca]:hover { color: var(--ink); text-decoration-color: var(--ink); }
+.pmTopo { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; }
+.pmTopo button, .pmTopo select, .pmSel select { font: 600 14.5px var(--body); color: var(--ink); background: var(--card); border: 1.5px solid var(--line-2); border-radius: 10px; min-height: 42px; padding: 8px 12px; cursor: pointer; min-width: 0; } .pmTopo button:hover, .pmTopo select:hover, .pmSel select:hover { border-color: var(--ink); } .pmTopo button { flex: none; } .pmTopo label { min-width: 0; } .pmTopo select { width: 100%; max-width: 230px; }
+.pmCab, .pmC { background: var(--card); border: 1.5px solid var(--line-2); border-radius: var(--r); padding: 18px 18px 16px; min-width: 0; } .pmCab { border-color: var(--ink); box-shadow: var(--sombra); }
+.pmId { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; } .pmId > div { min-width: 0; } .pmId .micro { display: block; font-size: 12px; }
+.pmId h2 { font: 800 clamp(29px, 5vw, 44px)/1.04 var(--display); letter-spacing: -.03em; margin: 3px 0 0; overflow-wrap: anywhere; } .pmId h2:focus { outline: none; }
+.pmLogo { flex: none; width: 72px; height: 72px; border-radius: 50%; border: 1.5px solid var(--ink); background-color: #fff; overflow: hidden; display: grid; place-items: center; font: 800 26px var(--display); font-style: normal; }
+.pmCab p { margin: 0 0 10px; font-size: 15.5px; line-height: 1.5; color: var(--ink-2); max-width: 46em; } .pmCab .nums { max-width: 560px; } .pmCab .acoes { margin-bottom: 0; } .pmCab .acoes button { min-height: 42px; }
+.pmG { display: grid; gap: 14px; margin-top: 14px; align-items: start; } .pmG > div { display: grid; gap: 14px; min-width: 0; } @media (min-width: 900px) { .pmG { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pmC h3 { font: 800 21px/1.2 var(--display); letter-spacing: -.02em; margin: 0 0 6px; } .pmC h4 { display: flex; justify-content: space-between; font: 700 13.5px var(--label); letter-spacing: .04em; margin: 18px 0 2px; padding-bottom: 6px; border-bottom: 1.5px solid var(--ink); } .pmC h4 span { font-weight: 500; color: var(--muted); }
+.pmLer { margin: 0 0 12px; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); } .pmC .dica { margin: 10px 0 0 !important; line-height: 1.45; } .pmVazio { margin: 4px 0 0; font-size: 15px; line-height: 1.45; color: var(--muted); } .pmC .vermais { min-height: 42px; }
+.pmMapa { display: block; width: 100%; height: auto; }
+.pmF { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 6px 12px; padding: 10px 0 12px; border-bottom: 1px solid var(--line); } .pmF small { display: block; font-size: 13px; line-height: 1.3; color: var(--muted); } .pmN b { display: block; font: 700 15.5px/1.25 var(--body); } .pmV { text-align: right; } .pmV b { font: 800 22px/1 var(--display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .pmF.fora .pmV b { color: var(--a1); }
+.pmF.pouco .pmN b { color: var(--muted); } .pmP { font-size: 13px; color: var(--muted); text-align: right; }
+.pmR { grid-column: 1 / -1; position: relative; display: block; height: 16px; margin: 0 7px; } .pmR::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 2px; background: var(--bg-2); } .pmR i { position: absolute; display: block; } .pmR .fx { top: 3px; height: 10px; background: var(--line-2); border-radius: 3px; } .pmR .md { top: 0; width: 2px; height: 16px; margin-left: -1px; background: var(--ink); } .pmR .pt { top: 1px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--ink); border: 2px solid var(--card); box-sizing: border-box; } .pmF.fora .pt { background: var(--a1); }
+.pmE { display: flex; justify-content: space-between; font: 500 12px var(--mono); color: var(--muted); padding-top: 5px; margin: 0 3px; }
+.pmSel { display: grid; gap: 4px; font: 600 13.5px var(--body); color: var(--ink-2); margin: 0 0 6px; } .pmSel select { width: 100%; }
+.pmI { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 10px 0 12px; color: var(--ink); font: 600 15px/1.3 var(--body); cursor: pointer; } .pmI > span { overflow-wrap: anywhere; } .pmI:hover > span { text-decoration: underline; } .pmI em { display: block; font: 500 13px var(--body); font-style: normal; color: var(--muted); } .pmI b { text-align: right; font-variant-numeric: tabular-nums; } .pmI b small { display: block; font: 500 12px var(--mono); color: var(--muted); }
+.pmI u { grid-column: 1 / -1; position: relative; height: 8px; border-radius: 3px; background: linear-gradient(var(--ink), var(--ink)) left / var(--w) 100% no-repeat, var(--bg-2); } .pmI u::after { content: ""; position: absolute; left: var(--o); top: -3px; width: 3px; height: 14px; margin-left: -1px; background: var(--ink); border: solid var(--card); border-width: 0 1px; box-sizing: content-box; }
+.pmVs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .pmVs a { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 8px 11px 10px; font: 600 15px var(--body); color: var(--ink); text-decoration: none; background: var(--bg); border: 1.5px solid var(--line-2); border-radius: 9px; overflow: hidden; } .pmVs a:hover { border-color: var(--ink); } .pmVs span { min-width: 0; } .pmVs em { font: 600 11.5px var(--body); font-style: normal; background: var(--ink); color: var(--bg); border-radius: 5px; padding: 1px 6px; margin-left: 7px; white-space: nowrap; } .pmVs b { font: 500 13.5px var(--mono); flex: none; } .pmVs u { position: absolute; left: 0; bottom: 0; height: 3px; width: var(--w); background: var(--ink); }
+.pmPs > div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; } .pmPs span + span { text-align: right; } .pmPs small { display: block; font-size: 13px; color: var(--muted); } .pmPs b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.pmAv { list-style: none; margin: 0 0 12px; padding: 0; } .pmAv li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.4; color: var(--ink-2); } .pmAv b { color: var(--ink); font-variant-numeric: tabular-nums; } .pmC details { margin: 0; }
+/* ===== página da marca: fim ===== */
 </style>
 
 <header class="topbar"><div class="topbar-in">
@@ -668,7 +694,7 @@ section.bloco > p.sub { background: var(--bg); box-shadow: 0 0 0 6px var(--bg); 
 <script>
 // A página tem cinco vistas. O endereço (#produtos, #lei...) escolhe a vista antes de a página aparecer; mapa.js cuida do resto.
 window.ABA_DE = { topo: 'historia', historia: 'historia', produtos: 'produtos', explorar: 'produtos', rankings: 'produtos', marcas: 'produtos', formulas: 'formulas', texturas: 'formulas', notas: 'formulas', lei: 'formulas', rotina: 'rotina', metodo: 'metodo' };
-document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 'historia';
+document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || (/^#m-/.test(location.hash) ? 'marca' : 'historia');
 </script>
 
 <div class="hero" id="topo" data-vista="historia"><div class="hero-in">
@@ -754,6 +780,11 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
     </div>
     <details><summary>A mesma rede, em tabela</summary><div class="tabela" id="mcTab"></div></details>
     <details id="tabMarcas"><summary>Os números de cada marca, em tabela</summary><div class="tabela" id="tabela"></div></details>
+  </section>
+
+  <section class="bloco prim" id="marca" data-vista="marca" aria-label="Página da marca">
+    <div class="pmTopo"><button type="button" id="pmVolta">← Todas as marcas</button><label><span class="so">Ver outra marca</span><select id="pmTroca"></select></label></div>
+    <div id="pmCorpo"><p class="pmVazio">Carregando a marca…</p></div>
   </section>
 
   <section class="bloco prim" id="texturas" data-vista="formulas">
@@ -856,6 +887,7 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
 <script src="rotina.js"></script>
 <script src="marcas.js"></script>
 <script src="rankings.js"></script>
+<script src="pagina-marca.js"></script>
 <script src="nota.js"></script>
 <script src="lista.js"></script>
 <script src="historia.js"></script>
