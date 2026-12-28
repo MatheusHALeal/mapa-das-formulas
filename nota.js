@@ -44,8 +44,8 @@
   // antes da água): marco antes da água, ou seguido de vários ingredientes de base, está fora de ordem e é pulado.
   var DE_BASE = {}; ['glycerin', 'butylene-glycol', 'propanediol', 'dipropylene-glycol', 'dimethicone', 'cyclopentasiloxane', 'caprylic-capric-triglyceride', 'cetearyl-alcohol', 'glyceryl-stearate', 'butyrospermum-parkii-butter', 'squalane', 'paraffinum-liquidum',
     'c12-15-alkyl-benzoate', 'dicaprylyl-carbonate', 'cetyl-ethylhexanoate', 'niacinamide', 'alcohol-denat', 'isononyl-isononanoate', 'petrolatum', 'octyldodecanol', 'diisopropyl-sebacate'].forEach(function (s) { DE_BASE[s] = 1; });
-  var BASE_MAX = 5;
-  function foraDeOrdem(slugs, i, agua) { if (i < agua) return true; for (var n = 0, j = i + 1; j < slugs.length; j++) if (DE_BASE[slugs[j]] && ++n >= BASE_MAX) return true; return false; }
+  var BASE_MAX = 5, AGUA_ALTA = 6;   // água depois do 6º lugar não é a base: é resto de extrato, e a lista antes dela está em ordem
+  function foraDeOrdem(slugs, i, agua) { if (i < agua && agua < AGUA_ALTA) return true; for (var n = 0, j = i + 1; j < slugs.length; j++) if (DE_BASE[slugs[j]] && ++n >= BASE_MAX) return true; return false; }
   // Lista na ordem de preparo (explora_preparo.js, 27/12/2026). Algumas marcas escrevem os ingredientes na ordem em que entram no tanque:
   // água, quelante, espessante, e só depois os solventes, os óleos e os ativos. Aí a posição não diz quanto há de cada um. O sinal é
   // o quelante (EDTA, gliconato, fitato: décimos de 1%) até o 4º lugar, com solventes, óleos, tensoativos ou filtros depois dele.
@@ -135,9 +135,9 @@
       { id: 'bacteria', nome: 'Reduz a bactéria da acne', curto: 'reduzir a bactéria' },
       { id: 'inflamacao', nome: 'Reduz a inflamação', curto: 'reduzir a inflamação' }] },
     { id: 'antissinais', nome: 'Antissinais', caminhos: true, teto: TETO_CAMINHO, familias: ['retinoides', 'vitamina-c', 'peptideos', 'antissinais-outros'], pilares: [
-      { id: 'retinoide', nome: 'Retinoide: renova e estimula colágeno', curto: 'retinoide', teto: 1 },
+      { id: 'retinoide', nome: 'Retinoide: renova e estimula colágeno', curto: 'retinoide', teto: 1, livres: ['retinoides'] },
       { id: 'colageno', nome: 'Sinaliza a fabricação de colágeno', curto: 'sinalizar colágeno' },
-      { id: 'antioxidante', nome: 'Protege da oxidação', curto: 'antioxidante', teto: 1 },
+      { id: 'antioxidante', nome: 'Protege da oxidação', curto: 'antioxidante', teto: 1, livres: ['vitamina-c'] },
       { id: 'renova', nome: 'Renova a superfície da pele', curto: 'renovar a superfície' },
       { id: 'musculo', nome: 'Relaxa a linha de expressão', curto: 'relaxar a linha de expressão' },
       { id: 'agua', nome: 'Hidrata e preenche', curto: 'hidratar e preencher' },
@@ -323,7 +323,9 @@
           // quanto cada ingrediente soma: o que mais vale conta inteiro, e cada um dos seguintes soma só sobre o que falta para 10
           var det = x.det.slice().sort(function (a, b) { return b.nota * b.fd - a.nota * a.fd || a.pos - b.pos; }), resto = 1;
           det.forEach(function (d) { var v = d.nota / 10 * d.fd; d.soma = Math.round(resto * v * 100) / 10; resto *= 1 - v; });
-          ps[P.id] = { nota: Math.round(100 * (1 - resto)) / 10, det: det };
+          // caminho que pode passar do teto (antissinais): só as famílias de prova mais forte contam inteiras; as outras do mesmo caminho seguem com teto
+          var rL = 1, rO = 1; if (P.livres) det.forEach(function (d) { var v = d.nota / 10 * d.fd; d.livre = P.livres.indexOf(familias[d.fam].id) >= 0; if (d.livre) rL *= 1 - v; else rO *= 1 - v; });
+          ps[P.id] = { nota: Math.round(100 * (1 - resto)) / 10, det: det, rL: rL, rO: rO };
         });
         saida[C.id] = { nota: tem ? combina(C, ps) : null, pilares: ps, caminhos: C.caminhos ? C.pilares.filter(function (P) { return ps[P.id].nota >= 1; }).length : 0 };
       });
@@ -341,7 +343,7 @@
   function combina(C, ps) {
     var r1 = function (v) { return Math.round(v * 10) / 10; };
     if (C.id === 'hidratar') { var base = (ps.umectar.nota + ps.selar.nota) / 2; return r1(base + (10 - base) * ps.reparar.nota / 10 * .5); }
-    var resto = 1; C.pilares.forEach(function (P) { resto *= 1 - (P.teto || C.teto || 1) * ps[P.id].nota / 10; });
+    var resto = 1; C.pilares.forEach(function (P) { var p = ps[P.id]; if (P.livres && p.det.length) { resto *= p.rL * (1 - (C.teto || 1) * (1 - p.rO)); return; } resto *= 1 - (P.teto || C.teto || 1) * ps[P.id].nota / 10; });
     return r1(10 * (1 - resto));
   }
 
@@ -399,6 +401,25 @@
   // quantos por cento dos produtos do tipo têm eficácia menor, em nota de 0 a 9,9 (sempre arredondada para baixo)
   function posicao(v, ordenada) { var a = 0, b = ordenada.length; while (a < b) { var m = (a + b) >> 1; if (ordenada[m] < v - 1e-9) a = m + 1; else b = m; } return Math.min(9.9, Math.floor(100 * a / ordenada.length + 1e-9) / 10); }
 
-  var api = { GERAL: GERAL, eficacia: eficacia, descontos: descontos, posicao: posicao, ordemDePreparo: ordemDePreparo, todaAlfabetica: todaAlfabetica, corteDoPreparo: corteDoPreparo, faixa: faixa, bandas: bandas, criaLimpeza: criaLimpeza, cria: cria, notaDe: notaDe, notaGeral: notaGeral, fatorDose: fatorDose, lerNome: lerNome, alegacoes: alegacoes, deComplexo: deComplexo, REGULADO: REGULADO, BALCAO: BALCAO, marcos: marcos, eMarco1: eMarco1, CATEGORIAS: CATEGORIAS, TETO_CAMINHO: TETO_CAMINHO, SEM_NOTA: SEM_NOTA, TETO1: MARCO1, TETO_LEGAL: TETO_LEGAL, DOSE: DOSE };
+  // CUIDADO DE USO: o que dermatologistas e agências pedem para saber antes de usar. Não entra em nota nenhuma. Fontes: gravidez, Academia
+  // Americana de Dermatologia (retinoides e hidroquinona); ácidos e sol, FDA (protetor durante o uso e por uma semana depois).
+  // O retinoide conta em qualquer posição (age em décimos de 1%); os ácidos, só acima da linha do 1%, com porcentagem declarada ou no nome
+  // do produto, porque no fim da lista eles só acertam o pH.
+  var USO_RET = { 'retinol': 'retinol', 'retinal': 'retinal', 'hydroxypinacolone-retinoate': 'retinoato de hidroxipinacolona', 'adapalene': 'adapaleno', 'tretinoin': 'tretinoína', 'tazarotene': 'tazaroteno', 'isotretinoin': 'isotretinoína', 'retinyl-retinoate': 'retinoato de retinila' },
+    USO_RET2 = { 'retinyl-palmitate': 'palmitato de retinila', 'retinyl-acetate': 'acetato de retinila', 'retinyl-propionate': 'propionato de retinila', 'retinyl-linoleate': 'linoleato de retinila' },
+    USO_AHA = { 'glycolic-acid': ['ácido glicólico', /glycol|glic[oó]l|\baha/i], 'lactic-acid': ['ácido lático', /lactic|l[aá]ctico|l[aá]tico/i], 'mandelic-acid': ['ácido mandélico', /mandel/i] },
+    USO_BHA = { 'salicylic-acid': ['ácido salicílico', /salic|\bbha/i], 'betaine-salicylate': ['salicilato de betaína', /salic|\bbha/i], 'capryloyl-salicylic-acid': ['LHA', /\blha\b/i] };
+  function cuidadoUso(slugs, dec, nome, tipo) {
+    var L = marcos(slugs, dec || {}).linha, o = { gravidez: [], noite: [], sol: [], irrita: [] }, enx = tipo === 'Limpeza' || tipo === 'Cabelo';
+    slugs.forEach(function (s, i) { var k = i + 1, d = dec && dec[s], conta = function (x, min) { return d > 0 ? d >= min : (L < 0 ? k <= 13 : k < L) || x[1].test(nome || ''); };
+      if (USO_RET[s] || USO_RET2[s]) { o.gravidez.push([i, USO_RET[s] || USO_RET2[s], 'ret']); if (USO_RET[s] && !enx) { o.noite.push([i, USO_RET[s]]); o.irrita.push([i, USO_RET[s]]); } }
+      else if (s === 'hydroquinone') { o.gravidez.push([i, 'hidroquinona', 'hq']); o.irrita.push([i, 'hidroquinona']); }
+      else if (s === 'benzoyl-peroxide') o.irrita.push([i, 'peróxido de benzoíla']);
+      else if (!enx && USO_AHA[s] && conta(USO_AHA[s], 1)) { o.sol.push([i, USO_AHA[s][0]]); o.irrita.push([i, USO_AHA[s][0]]); }
+      else if (!enx && USO_BHA[s] && conta(USO_BHA[s], .5)) o.irrita.push([i, USO_BHA[s][0]]); });
+    return o;
+  }
+
+  var api = { cuidadoUso: cuidadoUso, GERAL: GERAL, eficacia: eficacia, descontos: descontos, posicao: posicao, ordemDePreparo: ordemDePreparo, todaAlfabetica: todaAlfabetica, corteDoPreparo: corteDoPreparo, faixa: faixa, bandas: bandas, criaLimpeza: criaLimpeza, cria: cria, notaDe: notaDe, notaGeral: notaGeral, fatorDose: fatorDose, lerNome: lerNome, alegacoes: alegacoes, deComplexo: deComplexo, REGULADO: REGULADO, BALCAO: BALCAO, marcos: marcos, eMarco1: eMarco1, CATEGORIAS: CATEGORIAS, TETO_CAMINHO: TETO_CAMINHO, SEM_NOTA: SEM_NOTA, TETO1: MARCO1, TETO_LEGAL: TETO_LEGAL, DOSE: DOSE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.NotaFormula = api;
 })(typeof window !== 'undefined' ? window : this);

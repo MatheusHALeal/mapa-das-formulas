@@ -695,6 +695,19 @@ span[data-marca] { text-decoration: underline; text-decoration-thickness: 1px; t
 .nucleos .nucEx { display: block; margin: 5px 0 0 37px; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; } .nucleos .nucEx .lk { display: inline; margin: 0; max-width: none; }
 .sug .sugM strong { font-weight: 700; }
 /* ===== página da marca: fim ===== */
+.ctrl .busca { flex: 1 1 260px; max-width: 420px; } .ctrl .busca input { width: 100%; }
+details.ajusta, details.como { padding: 6px 16px; } @media (min-width: 860px) { details.ajusta { padding: 14px 16px; } }
+.q-gest0 { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 16px; } .q-gest0 input { flex: none; width: 20px; height: 20px; margin-top: 4px; accent-color: var(--ink); }
+.ing-sim { display: block; font: 500 14px/1.35 var(--body); letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+.sug em { display: block; font: 500 13px/1.3 var(--body); font-style: normal; color: var(--muted); } .sugN { margin: 6px 8px; font: 500 14px/1.4 var(--body); color: var(--ink-2); } .sug button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.ajusta { margin: 0 0 14px; } .ajusta > summary { font-size: 15.5px; padding: 8px 0; } .ajusta > summary small { font: 500 13.5px var(--body); color: var(--muted); margin-left: 6px; } .ajusta .ctrl { margin: 8px 0 0; }
+@media (min-width: 860px) { .ajusta > summary { display: none; } .ajusta .ctrl { margin-top: 0; } }
+.como { margin: 14px 0 4px; } .como > summary { font-size: 15.5px; padding: 8px 0; } .como ul { margin: 4px 0; padding-left: 18px; max-width: 46em; } .como li { margin: 7px 0; line-height: 1.5; color: var(--ink-2); } .como b { color: var(--ink); }
+.perfil h3:focus, .perfil [id^="f"]:focus { outline: none; } .fsub { margin: -2px 0 10px; color: var(--ink-2); } .fres { grid-template-columns: repeat(var(--k), minmax(0, 1fr)); } .fres b { font-size: 24px; white-space: nowrap; } .proc { margin: 12px 0; font-size: 14.5px; color: var(--ink-2); }
+.acoes button.sec { background: var(--bg-2); color: var(--ink); } a.rasc { text-decoration: underline; text-underline-offset: 2px; } .sobre { margin-top: 12px; font-size: 14.5px; color: var(--ink-2); } #fPar { scroll-margin-top: 8px; } #fOrig { scroll-margin-top: 12px; }
+@media (max-width: 420px) { .fres b { font-size: 20px; } .fres > div { padding: 9px 9px; } }
+.ing-nada { display: block; font-size: .8rem; margin-top: 4px; color: var(--alerta, #a3312b); }
+.alerta.uso li + li { margin-top: 6px; }
 </style>
 
 <header class="topbar"><div class="topbar-in">
@@ -714,7 +727,7 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
     <span class="micro"><span data-f="meta.produtos">6.688</span> produtos · <span data-f="meta.marcas">33</span> marcas</span>
     <h1>Compare <em>15&nbsp;mil cosméticos</em> pela fórmula</h1>
     <div class="lead-wrap"><p class="lead">Lemos a lista de ingredientes de cada um e pusemos perto, num mapa, os que têm receita parecida. Busque um produto para ver a lista, as notas da fórmula e com quem ele se parece. Ou role a página: passo a passo, ela mostra como o mapa foi feito e o que ele revela.</p></div>
-    <label class="buscona busca"><input id="buscaH" type="search" placeholder="Busque um produto" autocomplete="off" aria-label="Buscar um produto"><div class="sug" id="sugH" hidden></div></label>
+    <label class="buscona busca"><input id="buscaH" type="search" placeholder="Produto, marca ou ingrediente" autocomplete="off" aria-label="Buscar um produto"><div class="sug" id="sugH" hidden></div></label>
     <div class="atalhos" id="atalhos"></div>
   </div>
   <div class="arm-col">
@@ -741,16 +754,19 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
 
   <section class="bloco prim" id="explorar" data-vista="produtos">
     <span class="micro">Explorar</span>
-    <h2>Agora o mapa é <em>seu</em></h2>
-    <p class="sub">Toque num ponto para abrir o perfil do produto: a lista de ingredientes na ordem do rótulo, as notas da fórmula, os prováveis dupes em outras marcas e as fórmulas mais parecidas. O perfil também diz de onde é a lista: o padrão do rótulo e o ano do cadastro. Aproxime com os botões, com dois dedos ou com Ctrl + rolagem do mouse; de perto, os pontos viram as embalagens. Com o mapa aproximado, arraste para andar por ele, e o botão da seta em círculo volta ao mapa inteiro. O último botão abre o mapa em tela cheia; para sair, use o botão no alto ou a tecla Esc. O tamanho do ponto segue a nota que você escolher: quanto maior, mais alta. As manchas roxas mostram onde as notas altas se juntam; desmarque <b>Zonas dos mais bem colocados</b> para ver as regiões do mapa com nome e cor. Para ver em lista, abra a aba <a href="#rankings">Rankings</a>.</p>
+    <h2>O mapa dos <em>produtos</em></h2>
+    <p class="sub">Cada ponto é um produto, e perto quer dizer receita parecida. Toque num ponto para abrir a ficha: notas, parecidos em outras marcas e a lista de ingredientes. Para ver em lista, abra a aba <a href="#rankings">Rankings</a>.</p>
     <div class="ctrl">
-      <label class="busca">Produto<input id="busca" type="search" placeholder="nome ou marca" autocomplete="off"><div class="sug" id="sug" hidden></div></label>
+      <label class="busca">Buscar<input id="busca" type="search" placeholder="produto, marca ou ingrediente" autocomplete="off"><div class="sug" id="sug" hidden></div></label>
+    </div>
+    <details class="ajusta" id="ajusta"><summary>Ajustar o mapa <small id="ajusTxt"></small></summary><div class="ctrl">
       <label>Tamanho dos pontos<select id="tamanho"></select></label>
       <label>Destacar no mapa<select id="lente"></select></label>
-      <label>Ingrediente<input id="ingBusca" type="search" list="ingLista" placeholder="ex.: niacinamide" autocomplete="off"><datalist id="ingLista"></datalist></label>
+      <label>Ingrediente<input id="ingBusca" type="search" list="ingLista" placeholder="ex.: niacinamida" autocomplete="off"><datalist id="ingLista"></datalist><span id="ingNada" class="ing-nada" role="status" hidden></span></label>
+      <span id="ingSim" class="ing-sim" role="status" hidden></span>
       <label class="chk"><input id="verLig" type="checkbox"><span>Mostrar todas as linhas</span></label>
       <label class="chk"><input id="verZonas" type="checkbox" checked><span>Zonas dos mais bem colocados</span></label>
-    </div>
+    </div></details>
     <div class="exp">
       <figure class="fig" id="fig2" aria-label="Mapa para explorar">
         <div class="fig-top"><span class="micro" id="fig2Tit">Todas as fórmulas</span><span class="fig-count" id="fig2Count"></span><button type="button" class="sai-cheia" id="saiCheia">Sair da tela cheia ✕</button></div>
@@ -759,6 +775,13 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
         <figcaption class="legend" id="leg2"></figcaption>
       </figure>
     </div>
+    <details class="como"><summary>Como usar o mapa</summary><ul>
+      <li><b>Aproximar:</b> use os botões, dois dedos ou Ctrl + rolagem do mouse. De perto, os pontos viram as embalagens. Arraste para andar pelo mapa; o botão da seta em círculo volta ao mapa inteiro.</li>
+      <li><b>Tela cheia:</b> é o último botão. Para sair, use o botão no alto, o voltar do celular ou a tecla Esc.</li>
+      <li><b>Tamanho do ponto:</b> segue a nota que você escolher. Quanto maior, mais alta.</li>
+      <li><b>Manchas roxas:</b> mostram onde as notas altas se juntam. Desmarque “Zonas dos mais bem colocados” para ver as regiões do mapa com nome e cor.</li>
+      <li><b>De onde vem a lista:</b> a ficha diz o padrão do rótulo e o ano do cadastro.</li>
+    </ul></details>
     <div class="nucleos" id="nucleos" hidden></div>
   </section>
 

@@ -56,7 +56,7 @@ ${m.rep > l.length ? `<p class="dica">São ${fmt(m.rep)} cadastros. Os que traze
       return `<div class="pmF${fora ? ' fora' : ''}" data-nota="${id}">${cab}<span class="pmV"><b>${fmt(x, 1)}</b><small>catálogo ${fmt(c.q50, 1)}</small></span><span class="pmR" aria-hidden="true"><i class="fx" style="left:${c.q25 * 10}%;width:${((c.q75 - c.q25) * 10).toFixed(1)}%"></i><i class="md" style="left:${c.q50 * 10}%"></i><i class="pt" style="left:${x * 10}%"></i></span></div>`; }).join('');
     const altas = ge.filter(v => v >= 7.5).length, ca = NOS.filter(n => n.ge >= 7.5).length / CAT.geral.n;
     const aviso = pouco ? `<div class="alerta"><strong>Poucos produtos avaliados</strong><p>${ge.length ? `Só ${fmt(ge.length)} dos ${fmt(l.length)} produtos ${ge.length === 1 ? 'tem' : 'têm'} nota geral` : `Nenhum dos ${fmt(l.length)} produtos tem nota geral`}. Com menos de ${MIN}, não comparamos esta nota com a do catálogo.</p></div>` : '';
-    return cartao('notas', 'As notas, perto do catálogo <span class="rasc">rascunho</span>', !compara ? 'Quantos produtos da marca receberam cada nota.' : `A bolinha é a nota do meio da marca: metade dos produtos fica acima, metade abaixo. O traço é a do catálogo. A faixa cinza guarda a metade do meio do catálogo${achado ? ', e a bolinha fica roxa quando sai dela' : ''}.`,
+    return cartao('notas', 'As notas, perto do catálogo <a class="rasc" href="#notas" title="O que isso quer dizer">rascunho</a>', !compara ? 'Quantos produtos da marca receberam cada nota.' : `A bolinha é a nota do meio da marca: metade dos produtos fica acima, metade abaixo. O traço é a do catálogo. A faixa cinza guarda a metade do meio do catálogo${achado ? ', e a bolinha fica roxa quando sai dela' : ''}.`,
       `${aviso}<div class="pmFs">${linhas}${compara ? '<div class="pmE" aria-hidden="true"><span>0</span><span>5</span><span>10</span></div>' : ''}</div>
 ${pouco ? '' : `<p class="dica">Nota geral 7,5 ou mais: ${fmt(altas)} de ${fmt(ge.length)} produtos (${fmt(100 * altas / ge.length)}%). No catálogo, ${fmt(100 * ca)}%.</p>`}${semNota(l)}
 <p class="dica">O número depende do que a marca vende. Quem faz séruns de um ativo só, por exemplo, tende a ficar mais baixo na nota geral. As notas olham só a lista de ingredientes.</p>`); }
@@ -113,38 +113,27 @@ ${com.length < MIN ? `<div class="alerta"><strong>São poucos preços</strong><p
     $m('#mlMais').onclick = () => { const n = lista.children.length; todas = true; pintaLista(); lista.children[n].focus({ preventScroll: true }); }; let era = innerWidth <= 480; addEventListener('resize', () => { if (era !== (innerWidth <= 480)) { era = !era; pintaLista(); } }); pintaLista(); }
 
   // ---------------- endereço, voltar e avançar
-  // FUNDO guarda o que estava atrás de cada ficha (#p-…, #i-…) quando a pessoa saiu dela, para o "voltar" remontar a mesma tela.
-  const FUNDO = new Map(), ROLOU = new Map(), aberta = () => H.aba() === 'marca';
+  const ROLOU = new Map(), aberta = () => H.aba() === 'marca';
   function mostra(k, topo) { const nova = !aberta() || k !== atual; H.escondePerfil(); if (!nova) return;
     if (k !== atual) { atual = k; ordem = 'geral'; quantos = PASSO; quantosD = [PASSO, PASSO]; corpo.innerHTML = ''; }
     H.vaiAba('marca', null, true); if (!corpo.innerHTML) pinta(); else pintaMapinha(); troca.value = k; document.title = `${D.marcas[k].nome} · ${TITULO}`; try { history.scrollRestoration = 'manual'; } catch (e) { }
     const veio = !!(history.state && history.state.marca); volta.textContent = veio ? '← Voltar' : '← Todas as marcas'; volta.dataset.veio = veio ? '1' : ''; scrollTo(0, topo ? 0 : ROLOU.get(k) || 0); }
   function vai(k) { document.querySelectorAll('.sug').forEach(x => x.hidden = true); if (aberta() && k === atual && location.hash === '#m-' + slug(k)) return;
-    if (/^#[pi]-/.test(location.hash)) FUNDO.set(location.hash, aberta() ? atual : H.aba());
     try { history.pushState({ marca: 1 }, '', '#m-' + slug(k)); } catch (e) { location.hash = '#m-' + slug(k); } mostra(k, true); const t = corpo.querySelector('h2'); if (t && document.activeElement !== troca) t.focus({ preventScroll: true }); }
   // chamada por daHash() em mapa.js; devolve true quando o endereço é de marca
   function rota() { const h = location.hash, m = /^#m-([a-z0-9-]+)$/.exec(h);
     if (m) { const k = porSlug.get(m[1]); if (k != null) { mostra(k); return true; } try { history.replaceState(null, '', '#marcas'); } catch (e) { } return false; }
-    const f = FUNDO.get(h); if (f != null && f !== H.aba()) { if (typeof f === 'number') mostra(f); else H.vaiAba(f, null); }
-    else if (aberta() && !/^#[pi]-/.test(h)) H.escondePerfil();
     return false; }
-  // chamada por fecha() em mapa.js: com uma marca atrás, fechar a ficha é voltar uma casa no histórico
-  function fechou() { if (!aberta()) return false; history.back(); return true; }
-  addEventListener('popstate', () => { if (/^#m-/.test(location.hash)) rota(); });
   addEventListener('scroll', () => { if (aberta() && /^#[mpi]-/.test(location.hash)) ROLOU.set(atual, scrollY); }, { passive: true });
   new MutationObserver(() => { if (!aberta()) { document.title = TITULO; try { history.scrollRestoration = 'auto'; } catch (e) { } } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-aba'] });
   let largura = 0; new ResizeObserver(() => { const w = corpo.clientWidth; if (w && w !== largura && aberta() && atual >= 0) { largura = w; pintaMapinha(); } }).observe(corpo);
 
   // o toque num nome de marca vale em qualquer lugar da página; vem antes dos outros cliques porque às vezes está dentro do botão de um produto
   document.addEventListener('click', e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    const b = e.target.closest('[data-marca]'); if (b) { e.preventDefault(); e.stopPropagation(); vai(+b.dataset.marca); return; }
-    if (!raiz.contains(e.target)) return;
-    // ficha por cima da marca ganha uma casa no histórico: o "voltar" do celular fecha a ficha e fica na marca
-    if (e.target.closest('[data-p],[data-g]') && H.perfilFechado()) { try { history.pushState(null, '', location.hash); } catch (x) { } const k = atual; setTimeout(() => { if (/^#[pi]-/.test(location.hash)) FUNDO.set(location.hash, k); }); }
-    if (e.target.closest('[data-mapa-m]')) { H.escondePerfil(); try { history.pushState(null, '', '#produtos'); } catch (x) { } } }, true);
+    const b = e.target.closest('[data-marca]'); if (b) { e.preventDefault(); e.stopPropagation(); vai(+b.dataset.marca); } }, true);
   raiz.addEventListener('click', e => { if (e.target.closest('[data-pm-mais]')) { quantos += 20; refaz('topo', melhores(DA[atual])); }
     const d = e.target.closest('[data-pm-dupes]'); if (d) { quantosD[+d.dataset.pmDupes] += 20; refaz('dupes', dupes(atual)); } });
   raiz.addEventListener('change', e => { if (e.target.id === 'pmOrdem') { ordem = e.target.value; quantos = PASSO; refaz('topo', melhores(DA[atual])); corpo.querySelector('#pmOrdem').focus({ preventScroll: true }); } if (e.target === troca) vai(+troca.value); });
   volta.onclick = () => { if (volta.dataset.veio) history.back(); else location.hash = '#marcas'; };
-  window.PagMarca = { rota, fechou, vai, CAT, pares };
+  window.PagMarca = { rota, mostra, vai, qual: () => atual, slug: () => slug(atual), CAT, pares };
 };
