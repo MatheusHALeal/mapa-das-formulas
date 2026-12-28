@@ -66,6 +66,21 @@
     if (quel) return ol + ag >= 3 || (ol && ol + ag >= 2) ? 2 : 0;
     return ol >= 2 && ol + ag >= 3 ? 1 : 0;
   }
+  // Lista inteira em ordem alfabética (explora_alfabeto.js, 27/12/2026), com no máximo um item solto na frente: a posição não diz nada.
+  // Exemplo: a loção da Eucerin com 10% de ureia no nome traz "urea" em último lugar, e a conta por posição dava 0,84%.
+  // Quando só o FINAL da lista está em ordem alfabética, ele provavelmente já está abaixo de 1%, mas nenhuma porcentagem declarada
+  // cai no pedaço que mudaria de lado (empate em 440): por isso a linha do 1% não usa esse sinal.
+  function todaAlfabetica(slugs) {
+    var n = slugs.length, K, j, i, t, a, b, m, livres;
+    if (n < 12) return false;
+    K = slugs.map(function (s) { return s === 'water' ? 'aqua' : s === 'parfum' || s === 'fragrance' ? '' : s.replace(/^[\d,-]+/, '').replace(/[^a-z0-9]/g, ''); });   // perfume tem dois nomes: não conta
+    for (j = 0; j < 2; j++) { if (!K[j]) continue;
+      for (a = K[j], m = 0, i = j + 1; i < n && m < 4; i++) if (K[i]) { if (K[i] < a) break; a = K[i]; m++; } if (m < 4) continue;   // os cinco primeiros têm de estar em ordem, sem folga
+      t = [K[j]]; livres = 0;
+      for (i = j + 1; i < n; i++) { if (!K[i]) { livres++; continue; } if (K[i] < K[j]) continue; a = 1; b = t.length; while (a < b) { m = (a + b) >> 1; if (t[m] <= K[i]) a = m + 1; else b = m; } t[a] = K[i]; }
+      if (t.length >= 10 && t.length + livres >= .9 * (n - j)) return true; }
+    return false;
+  }
   // dec: { slug: % declarada }. Devolve, por posição, o teto e o piso que os marcos impõem, e a linha do 1%.
   function marcos(slugs, dec) {
     var n = slugs.length, agua = slugs.indexOf('water'), ini = -1, i, v, s;
@@ -384,6 +399,6 @@
   // quantos por cento dos produtos do tipo têm eficácia menor, em nota de 0 a 9,9 (sempre arredondada para baixo)
   function posicao(v, ordenada) { var a = 0, b = ordenada.length; while (a < b) { var m = (a + b) >> 1; if (ordenada[m] < v - 1e-9) a = m + 1; else b = m; } return Math.min(9.9, Math.floor(100 * a / ordenada.length + 1e-9) / 10); }
 
-  var api = { GERAL: GERAL, eficacia: eficacia, descontos: descontos, posicao: posicao, ordemDePreparo: ordemDePreparo, corteDoPreparo: corteDoPreparo, faixa: faixa, bandas: bandas, criaLimpeza: criaLimpeza, cria: cria, notaDe: notaDe, notaGeral: notaGeral, fatorDose: fatorDose, lerNome: lerNome, alegacoes: alegacoes, deComplexo: deComplexo, REGULADO: REGULADO, BALCAO: BALCAO, marcos: marcos, eMarco1: eMarco1, CATEGORIAS: CATEGORIAS, TETO_CAMINHO: TETO_CAMINHO, SEM_NOTA: SEM_NOTA, TETO1: MARCO1, TETO_LEGAL: TETO_LEGAL, DOSE: DOSE };
+  var api = { GERAL: GERAL, eficacia: eficacia, descontos: descontos, posicao: posicao, ordemDePreparo: ordemDePreparo, todaAlfabetica: todaAlfabetica, corteDoPreparo: corteDoPreparo, faixa: faixa, bandas: bandas, criaLimpeza: criaLimpeza, cria: cria, notaDe: notaDe, notaGeral: notaGeral, fatorDose: fatorDose, lerNome: lerNome, alegacoes: alegacoes, deComplexo: deComplexo, REGULADO: REGULADO, BALCAO: BALCAO, marcos: marcos, eMarco1: eMarco1, CATEGORIAS: CATEGORIAS, TETO_CAMINHO: TETO_CAMINHO, SEM_NOTA: SEM_NOTA, TETO1: MARCO1, TETO_LEGAL: TETO_LEGAL, DOSE: DOSE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.NotaFormula = api;
 })(typeof window !== 'undefined' ? window : this);
