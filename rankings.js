@@ -2,7 +2,7 @@
 // Cadastros repetidos do mesmo produto (mesma marca e mesmo nome) viram uma linha só, com a contagem de versões.
 window.montaRankings = function (H) {
   const { D, NOS, ING, fmt, esc, foto, notasDe, usoDe, noMapaCom, reais } = H, raiz = document.querySelector('#rankings'); if (!raiz || !D.geralR) return;
-  const $ = s => raiz.querySelector(s), RUIM = (D.semNotaSusp || 0) | 8 | 32 | (D.igualOutra || 0), LIMPO = 15, PASSO = 20, MAX = 100;
+  const $ = s => raiz.querySelector(s), RUIM = (D.semNotaSusp || 0) | 8 | 32 | (D.igualOutra || 0) | (D.semEspuma || 0), LIMPO = 15, PASSO = 20, MAX = 100;
   const CAMPO = { hidratar: 'nh', manchas: 'nm', acne: 'na', antissinais: 'ns', acalmar: 'nc', textura: 'nx', limpeza: 'nl' };
   const OBJ = [['hidratar', 'Hidratar'], ['manchas', 'Manchas'], ['acne', 'Acne'], ['antissinais', 'Antissinais'], ['acalmar', 'Acalmar e barreira'], ['textura', 'Renovar a textura']];
   const tipoG = Object.keys(D.geralR.por.reduce((o, [t]) => (o[t] = 1, o), {})), tipo = n => D.tipos[n.t], marca = n => D.marcas[n.m].nome;
@@ -33,18 +33,28 @@ window.montaRankings = function (H) {
   const gs = [...new Set(RK.map(r => r.g))]; selR.innerHTML = gs.map(g => `<optgroup label="${g}">${RK.filter(r => r.g === g && (!r.precisa || r.precisa())).map(r => `<option value="${r.id}">${esc(r.nome)}</option>`).join('')}</optgroup>`).join('');
   selC.innerHTML = '<option value="">Mapa inteiro</option>' + D.clusters.map(c => [c.c, H.nomeCluster(c.c, true)]).sort((a, b) => a[1].localeCompare(b[1])).map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join('');
   const atual = () => RK.find(r => r.id === selR.value) || RK[0];
+  // os objetivos em botões; as outras listas continuam no seletor recolhido. O seletor é quem manda, e os botões só o acionam.
+  const obj = $('#rkObj'), outras = $('#rkOutras'), outTxt = $('#rkOutTxt'), vemEl = $('#rkVem'), BOT = [...OBJ, ['limpeza', 'Limpeza suave'], ['geral', 'Nota geral']]; let vem = null;
+  obj.innerHTML = BOT.map(([id, nome]) => `<button type="button" data-rk="${id}">${esc(nome)}</button>`).join('');
+  obj.onclick = e => { const b = e.target.closest('[data-rk]'); if (!b) return; selR.value = b.dataset.rk; selR.onchange(); };
+  function marcaBotao() { const r = atual(), bot = BOT.some(b => b[0] === r.id); obj.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.rk === r.id)); outTxt.textContent = [bot ? '' : r.nome, selC.value && !selC.closest('label').hidden ? selC.selectedOptions[0].textContent : ''].filter(Boolean).join(' · ') || 'sem perfume, preço, dupes, marcas e mais'; vemEl.hidden = !vem; txt.hidden = vem === 'cuidado'; }
+  // aberta pela Rotina: diz por que esta lista e devolve a pessoa a ela
+  function vai(id, t, motivo) { selR.value = id; mostra = PASSO; selC.value = ''; tipos(atual()); if (t && [...selT.options].some(o => o.value === t)) selT.value = t; vem = motivo || null;
+    if (vem) vemEl.innerHTML = `<b>A lista que a sua rotina abriu.</b> ${vem === 'cuidado' ? 'Pelo que você contou, deixamos de fora os produtos com perfume, com os conservantes que mais dão alergia e com retinol ou ácidos esfoliantes. Isso não garante que o produto sirva para você.' : 'A ordem é a das notas da fórmula. As do alto podem levar retinol ou ácidos, que irritam no começo.'} Não é indicação nossa: a escolha é sua, e na dúvida fale com um dermatologista.<button type="button" class="lk" data-rk-volta>← Voltar à rotina</button>`;
+    pinta(); }
+  vemEl.onclick = e => { if (e.target.closest('[data-rk-volta]')) { vem = null; location.hash = '#rotina'; pinta(); } };
   function tipos(r) { const antes = selT.value, l = r.tipoFixo ? [r.tipoFixo] : (r.tipos || D.tipos.filter(t => NOS.some(n => tipo(n) === t && base(r, n)))); selT.innerHTML = (r.tipoFixo ? '' : '<option value="">Todos os tipos</option>') + l.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join(''); selT.value = l.includes(antes) ? antes : r.tipoFixo || ''; }
   const base = (r, n) => (r.campo ? n[r.campo] >= 1 && !(n.sus & (r.campo === 'ge' ? D.igualOutra : RUIM)) : !(n.sus & D.igualOutra)) && (!r.f || r.f(n));
   const val = (r, n) => r.val ? r.val(n) : n[r.campo];
   const linha = (n, extra, sub, vers) => `<button type="button" class="lp" data-p="${n.i}">${foto(n.i, 44)}<span><small data-marca="${n.m}">${esc(marca(n))}</small><span>${esc(n.n)}</span>${sub || vers > 1 ? `<em class="lps">${[sub, vers > 1 ? `${vers} versões cadastradas` : ''].filter(Boolean).join(' · ')}</em>` : ''}</span><b>${extra}</b></button>`;
-  function pinta() { const r = atual(), esp = !!r.especial, t = selT.value, c = selC.value; selT.closest('label').hidden = esp || !!r.pares; selC.closest('label').hidden = esp || !!r.pares; mapa.hidden = !r.tam;
+  function pinta() { marcaBotao(); const r = atual(), esp = !!r.especial, t = selT.value, c = selC.value; selT.closest('label').hidden = esp || !!r.pares; selC.closest('label').hidden = esp || !!r.pares; mapa.hidden = !r.tam;
     const s = typeof r.txt === 'function' ? r.txt() : r.txt || ''; let h = '', total = 0;
     if (esp) { const x = r.especial(mostra); h = x.h; total = x.total; txt.innerHTML = x.txt; }
     else if (r.pares) { const v = new Set(), l = []; NOS.forEach(n => n.dp.forEach(d => { const o = NOS[d[0]], k = Math.min(n.i, o.i) + '-' + Math.max(n.i, o.i); if (v.has(k) || D.marcas[n.m].dono === D.marcas[o.m].dono || n.sus & RUIM || o.sus & RUIM || Math.min(n.q, o.q) < 8) return; v.add(k); l.push([n, o, d[1]]); }));
       l.sort((a, b) => b[2] - a[2]); const u = new Set(), l1 = l.filter(([a, b]) => { const k = [a, b].map(n => n.m + '|' + chato(n.n)); if (k.some(x => u.has(x))) return false; k.forEach(x => u.add(x)); return true; }); l.length = 0; l.push(...l1); total = Math.min(MAX, l.length); txt.textContent = s; h = l.slice(0, mostra).map(([a, b, x]) => `<div class="rkPar"><div class="rkS"><b>${fmt(x / 100, 2)}</b></div><div>${linha(a, '')}${linha(b, '')}</div></div>`).join(''); }
     else { const l = agrupa(NOS.filter(n => base(r, n) && (!t || tipo(n) === t) && (!c || n.c === +c)).sort((a, b) => val(r, b) - val(r, a) || a.i - b.i)); total = Math.min(MAX, l.length); txt.textContent = s; let ant = null;
       l.slice(0, mostra).forEach(g => { const n = g[0], f = r.cab ? r.cab(n) : 'Nota ' + faixa(n[r.campo]); if (f !== ant) { h += `<h3 class="rkF">${f}</h3>`; ant = f; } h += linha(n, r.mostra ? r.mostra(n) : fmt(n[r.campo], 1), [!t && r.id !== 'raras' ? esc(tipo(n)) : '', r.sub(n)].filter(Boolean).join(' · '), g.length); });
-      if (!l.length) h = '<p class="rkVazio">Nenhum produto com esta combinação.</p>'; else h = `<p class="rkN">${fmt(l.length)} ${l.length === 1 ? 'produto' : 'produtos'}${l.length > MAX ? `, com os ${MAX} primeiros aqui` : ''}</p>` + h; }
+      if (!l.length) h = '<p class="rkVazio">Nenhum produto com esta combinação.</p>'; else h = `<p class="rkN">${l.length > mostra ? `${fmt(Math.min(mostra, total))} de ${fmt(l.length)} produtos` : `${fmt(l.length)} ${l.length === 1 ? 'produto' : 'produtos'}`}</p>` + h; }
     corpo.innerHTML = `<div class="viz">${h}</div>` + (total > mostra ? '<button type="button" class="vermais" id="rkMais">Mostrar mais</button>' : ''); const b = $('#rkMais'); if (b) b.onclick = () => { mostra += PASSO; pinta(); }; }
 
   // ---- marcas: quantos produtos ficam no quarto de cima do seu tipo ----
@@ -62,7 +72,7 @@ window.montaRankings = function (H) {
   function provados(q) { const l = formas().filter(o => o.e >= 5 && o.n >= 10).sort((a, b) => b.nota - a.nota || b.n - a.n); return { total: l.length, txt: 'Ingredientes com a nota máxima de prova em pessoas, em pelo menos um uso. A ordem é a da nota, que também olha se ele chega aonde age.', h: l.slice(0, q).map(o => linI(o, `${fmt(o.nota, 1)}<small>em ${fmt(o.n)} fórmulas</small>`)).join('') }; }
   function usados(q) { const l = formas().filter(o => o.e <= 2 && o.n >= 100).sort((a, b) => b.n - a.n); return { total: l.length, txt: 'Os ingredientes mais comuns entre os que têm pouca prova em pessoas, em todos os usos que avaliamos. Não quer dizer que sejam inúteis: muitos estão na fórmula para dar textura, dissolver ou conservar, e não para tratar.', h: l.slice(0, q).map(o => linI(o, `${fmt(o.n)}<small>fórmulas</small>`)).join('') }; }
 
-  selR.onchange = () => { mostra = PASSO; tipos(atual()); pinta(); }; selT.onchange = selC.onchange = () => { mostra = PASSO; pinta(); };
+  selR.onchange = () => { vem = null; mostra = PASSO; tipos(atual()); pinta(); }; selT.onchange = selC.onchange = () => { mostra = PASSO; pinta(); };
   mapa.onclick = () => noMapaCom(atual().tam, selT.value ? D.tipos.indexOf(selT.value) : -1);
-  tipos(atual()); selT.value = 'Sérum'; pinta(); window.__rk = { RK, pinta, base, agrupa, agrupaChave: n => n.m + '|' + chato(n.n) };
+  tipos(atual()); selT.value = 'Sérum'; pinta(); window.__rk = { RK, vai, pinta, base, agrupa, agrupaChave: n => n.m + '|' + chato(n.n) };
 };

@@ -79,7 +79,7 @@ ${v.length ? `<ul class="mc-rank">${v.map(([y, l]) => `<li><button type="button"
   function escolhe(x, som) { sel = x === sel ? -1 : x; grupoSel = -1; if (som) SOM.toca('vidro'); legenda(); desenha(); pintaPainel(); }
 
   // ---------------- tabela (a mesma informação, sem depender da figura)
-  $('#mcTab').innerHTML = `<table><thead><tr><th>Marca</th><th>Grupo</th><th>Dono</th><th>Fórmulas</th><th>Mais parecida</th><th>2ª</th><th>3ª</th></tr></thead><tbody>${D.marcas.map((m, x) => [m, x]).sort((a, b) => a[0].g - b[0].g || b[0].n - a[0].n).map(([m, x]) => `<tr><td>${window.linkMarca(D, x)}</td><td>${esc(D.grupos[m.g].nome)}</td><td>${window.linkDono(D, m.dono, x)}</td><td>${fmt(m.n)}</td>${[0, 1, 2].map(j => viz[x][j] ? `<td>${window.linkMarca(D, viz[x][j][0])} ${vezes(viz[x][j][1])}</td>` : '<td>—</td>').join('')}</tr>`).join('')}</tbody></table>`;
+  $('#mcTab').innerHTML = `<table><thead><tr><th>Marca</th><th>Tipo de marca</th><th>Dono</th><th>Fórmulas</th><th>Mais parecida</th><th>2ª</th><th>3ª</th></tr></thead><tbody>${D.marcas.map((m, x) => [m, x]).sort((a, b) => a[0].g - b[0].g || b[0].n - a[0].n).map(([m, x]) => `<tr><td>${window.linkMarca(D, x)}</td><td>${esc(D.grupos[m.g].nome)}</td><td>${window.linkDono(D, m.dono, x)}</td><td>${fmt(m.n)}</td>${[0, 1, 2].map(j => viz[x][j] ? `<td>${window.linkMarca(D, viz[x][j][0])} ${vezes(viz[x][j][1])}</td>` : '<td>—</td>').join('')}</tr>`).join('')}</tbody></table>`;
 
   // ---------------- eventos
   svg.addEventListener('click', e => { const g = e.target.closest('.mc-no'); if (g) escolhe(+g.dataset.m, true); else if (sel >= 0) escolhe(sel, false); });

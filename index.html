@@ -708,13 +708,22 @@ details.ajusta, details.como { padding: 6px 16px; } @media (min-width: 860px) { 
 @media (max-width: 420px) { .fres b { font-size: 20px; } .fres > div { padding: 9px 9px; } }
 .ing-nada { display: block; font-size: .8rem; margin-top: 4px; color: var(--alerta, #a3312b); }
 .alerta.uso li + li { margin-top: 6px; }
+/* v53: ficha à direita no computador, busca antes do armário no celular, objetivo em botões nos rankings */
+@media (min-width: 860px) { .perfil { left: auto; right: 0; top: 57px; padding-top: 0; border-radius: 18px 0 0 0; border-top: 2px solid var(--ink); border-right: 0; border-left: 2px solid var(--ink); box-shadow: -14px 0 50px -10px rgba(42, 24, 56, .28); } html.cheia .perfil { top: 0; } .zoom { right: auto; left: 14px; } html.cheia .sai-cheia { order: -1; margin: 0 14px 0 0; } }
+@media (max-width: 860px) { .buscona { order: 3; } .arm-col { order: 4; } .lead-wrap { order: 5; } }
+.rkPerg { margin: 0 0 8px; font: 700 16px var(--body); } .rkObj { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; max-width: 760px; }
+.rkObj button { font: 600 14.5px var(--body); color: var(--ink); background: var(--card); border: 1.5px solid var(--line-2); border-radius: 10px; padding: 9px 13px; min-height: 42px; cursor: pointer; } .rkObj button:hover { border-color: var(--ink); } .rkObj button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.rkMais2 { margin: 0 0 14px; max-width: 760px; } .rkMais2 > summary { font-size: 15px; padding: 8px 0; } .rkMais2 > summary small { font: 500 13.5px var(--body); color: var(--muted); margin-left: 6px; } .rkMais2 .ctrl { margin: 8px 0 0; }
+.rkVem { margin: 0 0 12px; padding: 11px 13px; border-radius: 10px; background: var(--bg-2); font-size: 14.5px; line-height: 1.5; color: var(--ink-2); } .rkVem button { display: block; margin-top: 6px; }
+.qbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; } .qbs .qm { margin: 0; min-height: 40px; } .qm.pri { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.perfil .lkM { display: inline-block; padding: 6px 0; margin: -6px 0; }
 </style>
 
 <header class="topbar"><div class="topbar-in">
   <a class="brand" href="#historia"><i aria-hidden="true"></i><span>Mapa das Fórmulas</span></a>
-  <nav class="topnav" aria-label="Abas"><a class="aba" href="#historia">Início</a><a class="aba" href="#produtos">Produtos</a><a class="aba" href="#rankings">Rankings</a><a class="aba" href="#marcas">Marcas</a><a class="aba" href="#formulas">Fórmulas</a><a class="aba" href="#rotina">Sua rotina</a><button type="button" class="som" id="somBtn" aria-pressed="true" aria-label="Desligar o som"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="on" d="M16.5 8.8a4.6 4.6 0 0 1 0 6.4M19.2 6.2a8.3 8.3 0 0 1 0 11.6"/><path class="off" d="M17 9.5l4.5 5M21.5 9.5l-4.5 5"/></svg></button></nav>
+  <nav class="topnav" aria-label="Abas"><a class="aba" href="#historia">Início</a><a class="aba" href="#produtos">Produtos</a><a class="aba" href="#rankings">Rankings</a><a class="aba" href="#marcas">Marcas</a><a class="aba" href="#formulas">Guia</a><a class="aba" href="#rotina">Sua rotina</a><button type="button" class="som" id="somBtn" aria-pressed="true" aria-label="Desligar o som"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="on" d="M16.5 8.8a4.6 4.6 0 0 1 0 6.4M19.2 6.2a8.3 8.3 0 0 1 0 11.6"/><path class="off" d="M17 9.5l4.5 5M21.5 9.5l-4.5 5"/></svg></button></nav>
 </div></header>
-<nav class="abas" aria-label="Abas"><a class="aba" href="#historia">Início</a><a class="aba" href="#produtos">Produtos</a><a class="aba" href="#rankings">Rankings</a><a class="aba" href="#marcas">Marcas</a><a class="aba" href="#formulas">Fórmulas</a><a class="aba" href="#rotina">Rotina</a></nav>
+<nav class="abas" aria-label="Abas"><a class="aba" href="#historia">Início</a><a class="aba" href="#produtos">Produtos</a><a class="aba" href="#rankings">Rankings</a><a class="aba" href="#marcas">Marcas</a><a class="aba" href="#formulas">Guia</a><a class="aba" href="#rotina">Rotina</a></nav>
 <script>
 // A página tem sete abas ou vistas, mais a de cada marca. O endereço (#produtos, #lei...) escolhe a vista antes de a página aparecer; mapa.js cuida do resto.
 window.ABA_DE = { topo: 'historia', historia: 'historia', produtos: 'produtos', explorar: 'produtos', rankings: 'rankings', marcas: 'marcas', rede: 'marcas', formulas: 'formulas', texturas: 'formulas', notas: 'formulas', lei: 'formulas', rotina: 'rotina', metodo: 'metodo' };
@@ -779,7 +788,7 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
       <li><b>Aproximar:</b> use os botões, dois dedos ou Ctrl + rolagem do mouse. De perto, os pontos viram as embalagens. Arraste para andar pelo mapa; o botão da seta em círculo volta ao mapa inteiro.</li>
       <li><b>Tela cheia:</b> é o último botão. Para sair, use o botão no alto, o voltar do celular ou a tecla Esc.</li>
       <li><b>Tamanho do ponto:</b> segue a nota que você escolher. Quanto maior, mais alta.</li>
-      <li><b>Manchas roxas:</b> mostram onde as notas altas se juntam. Desmarque “Zonas dos mais bem colocados” para ver as regiões do mapa com nome e cor.</li>
+      <li><b>Manchas roxas:</b> mostram onde as notas altas se juntam. Desmarque “Zonas dos mais bem colocados” para ver os bairros do mapa com nome e cor.</li>
       <li><b>De onde vem a lista:</b> a ficha diz o padrão do rótulo e o ano do cadastro.</li>
     </ul></details>
     <div class="nucleos" id="nucleos" hidden></div>
@@ -787,26 +796,28 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
 
   <section class="bloco prim" id="rankings" data-vista="rankings">
     <span class="micro">Rankings</span>
-    <h2>As fórmulas <em>em lista</em></h2>
+    <h2>Os mais bem colocados, <em>por objetivo</em></h2>
     <p class="sub">As mesmas notas do <a href="#produtos">mapa</a>, em ordem. Elas olham só a lista de ingredientes e são um rascunho. Dentro de cada faixa, a diferença entre um produto e outro não quer dizer nada.</p>
-    <div class="ctrl">
-      <label>Ranking<select id="rkQual"></select></label>
-      <label>Tipo de produto<select id="rkTipo"></select></label>
-      <label>Região do mapa<select id="rkReg"></select></label>
-    </div>
-    <div class="rkCx"><p class="rkTxt" id="rkTxt"></p><button type="button" class="rkMapa" id="rkMapa">Ver no mapa</button>
+    <p class="rkPerg" id="rkPerg">O que você procura?</p>
+    <div class="rkObj" id="rkObj" role="group" aria-labelledby="rkPerg"></div>
+    <div class="ctrl"><label>Tipo de produto<select id="rkTipo"></select></label></div>
+    <details class="rkMais2" id="rkOutras"><summary>Outras listas e filtros <small id="rkOutTxt"></small></summary><div class="ctrl">
+      <label>Lista<select id="rkQual"></select></label>
+      <label>Bairro do mapa<select id="rkReg"></select></label>
+    </div></details>
+    <div class="rkCx"><div class="rkVem" id="rkVem" hidden></div><p class="rkTxt" id="rkTxt"></p><button type="button" class="rkMapa" id="rkMapa">Ver no mapa</button>
       <div id="rkCorpo" aria-live="polite"></div>
       <p class="rkPe">Não é indicação de uso. Muitas fórmulas do alto levam retinol ou ácidos, que podem irritar. Retinol e outros retinoides ficam de fora na gravidez e na amamentação.</p></div>
   </section>
 
   <section class="bloco prim" id="marcas" data-vista="marcas">
     <span class="micro">As marcas</span>
-    <h2>Cada marca tem a <em>sua página</em></h2>
-    <p class="sub">Toque numa marca para ver que produtos ela faz, as notas perto do catálogo, os mais bem colocados, os ingredientes que ela usa mais que as outras e quanto custa. Para ver que marca se parece com qual, desça até a <a href="#rede">rede das marcas</a>.</p>
+    <h2>Escolha uma <em>marca</em></h2>
+    <p class="sub">Cada uma tem a sua página: que produtos ela faz, as notas perto do catálogo, os mais bem colocados, os ingredientes que ela usa mais que as outras e quanto custa. Para ver que marca se parece com qual, desça até a <a href="#rede">rede das marcas</a>.</p>
     <div class="ctrl">
       <label>Procurar marca<input id="mlBusca" type="search" placeholder="nome ou dono" autocomplete="off"></label>
       <label>Ordem<select id="mlOrdem"><option value="n">Mais produtos no mapa</option><option value="az">De A a Z</option></select></label>
-      <label>Grupo<select id="mlGrupo"></select></label>
+      <label>Tipo de marca<select id="mlGrupo"></select></label>
     </div>
     <p class="mlN" id="mlN" role="status"></p>
     <div class="mlG" id="mlLista"></div>
@@ -912,8 +923,8 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
 
   <section class="bloco prim" id="rotina" data-vista="rotina">
     <span class="micro">A sua rotina</span>
-    <h2>E no <em>seu</em> banheiro?</h2>
-    <p class="sub">Monte a sua rotina. Quem pergunta é o espelho: você só toca, e o reflexo vai ficando com a sua cara.</p>
+    <h2>Monte a <em>sua</em> rotina</h2>
+    <p class="sub">São oito perguntas, e quem faz é o espelho do banheiro. Você só toca, e o reflexo vai ficando com a sua cara.</p>
     <div class="quiz" id="quiz"></div>
   </section>
 
@@ -929,7 +940,7 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
   <p>Análise independente de composição de cosméticos, feita em dezembro de 2026 com listas de ingredientes publicadas no INKEEDecoder. Não é recomendação de compra nem orientação dermatológica.</p>
   <p class="foot-l"><a href="#metodo">Como foi feito: dados, medidas e limites</a></p>
 </div></footer>
-<aside class="perfil" id="perfil" hidden aria-label="Perfil"><div class="perfil-top"><span class="micro">Perfil</span><button type="button" id="perfilX" aria-label="Fechar perfil">Fechar ✕</button></div><div class="perfil-in ficha" id="perfilIn" aria-live="polite"></div></aside>
+<aside class="perfil" id="perfil" hidden aria-label="Ficha"><div class="perfil-top"><span class="micro">Ficha</span><button type="button" id="perfilX" aria-label="Fechar a ficha">Fechar ✕</button></div><div class="perfil-in ficha" id="perfilIn" aria-live="polite"></div></aside>
 <div id="tip" role="status" aria-live="polite"></div>
 
 <script src="rotina.js"></script>

@@ -9,7 +9,7 @@ window.linkDono = (D, nome, k) => { const j = D.marcas.findIndex(m => m.nome ===
 window.montaPaginaMarca = function (H) {
   const { D, NOS, ING, fmt, esc, foto, reais, ap, fnPT, dataBR, juntaE } = H, raiz = document.querySelector('#marca'), RK = window.__rk; if (!raiz || !RK) return;
   const corpo = raiz.querySelector('#pmCorpo'), troca = raiz.querySelector('#pmTroca'), volta = raiz.querySelector('#pmVolta'), TITULO = document.title;
-  const MIN = 15, PASSO = 5, tipo = n => D.tipos[n.t], RUIM = (D.semNotaSusp || 0) | 8 | 32 | (D.igualOutra || 0), rk = id => RK.RK.find(r => r.id === id);
+  const MIN = 15, PASSO = 5, tipo = n => D.tipos[n.t], RUIM = (D.semNotaSusp || 0) | 8 | 32 | (D.igualOutra || 0) | (D.semEspuma || 0), rk = id => RK.RK.find(r => r.id === id);
   const link = (k, t) => window.linkMarca(D, k, t), pl = (n, um, varios) => `${fmt(n)} ${n === 1 ? um : varios}`;
   const porSlug = new Map(D.marcas.map((m, k) => [window.slugMarca(m.nome), k])), slug = k => window.slugMarca(D.marcas[k].nome);
   // mesma conta das faixas do catálogo (resumoNotas, em analise.js): o valor que está na fração f da lista em ordem
@@ -31,7 +31,7 @@ window.montaPaginaMarca = function (H) {
   const cartao = (id, titulo, ler, h) => `<section class="pmC" id="pm-${id}"><h3>${titulo}</h3>${ler ? `<p class="pmLer">${ler}</p>` : ''}${h}</section>`;
   const irmas = k => D.marcas.map((m, y) => y).filter(y => y !== k && D.marcas[y].dono === D.marcas[k].dono);
   function cabeca(k, l) { const m = D.marcas[k], ir = irmas(k), ge = l.filter(n => n.ge >= 0).length;
-    return `<header class="pmCab"><div class="pmId">${logo(k)}<div><span class="micro">Marca · grupo ${esc(D.grupos[m.g].nome)}</span><h2 tabindex="-1">${esc(m.nome)}</h2></div></div>
+    return `<header class="pmCab"><div class="pmId">${logo(k)}<div><span class="micro">Marca · ${esc(D.grupos[m.g].nome)}</span><h2 tabindex="-1">${esc(m.nome)}</h2></div></div>
 <p><strong>Dono:</strong> ${window.linkDono(D, m.dono, k)}${m.pais ? ` (${esc(m.pais)})` : ''}. ${m.donoObs ? esc(m.donoObs[0].toUpperCase() + m.donoObs.slice(1)).replace(/\.?$/, '. ') : ''}${ir.length ? `Do mesmo dono, aqui no mapa: ${juntaE(ir.map(y => link(y)))}.` : ''}</p>
 <div class="nums"><div><b>${fmt(l.length)}</b><span>${l.length === 1 ? 'produto' : 'produtos'} no mapa</span></div><div><b>${fmt(ge)}</b><span>com nota geral</span></div><div><b>${fmt(l.filter(n => n.sus).length)}</b><span>com aviso no cadastro</span></div></div>
 ${m.rep > l.length ? `<p class="dica">São ${fmt(m.rep)} cadastros. Os que trazem a mesma lista de ingredientes contam como um produto só.</p>` : ''}
@@ -56,7 +56,7 @@ ${m.rep > l.length ? `<p class="dica">São ${fmt(m.rep)} cadastros. Os que traze
       return `<div class="pmF${fora ? ' fora' : ''}" data-nota="${id}">${cab}<span class="pmV"><b>${fmt(x, 1)}</b><small>catálogo ${fmt(c.q50, 1)}</small></span><span class="pmR" aria-hidden="true"><i class="fx" style="left:${c.q25 * 10}%;width:${((c.q75 - c.q25) * 10).toFixed(1)}%"></i><i class="md" style="left:${c.q50 * 10}%"></i><i class="pt" style="left:${x * 10}%"></i></span></div>`; }).join('');
     const altas = ge.filter(v => v >= 7.5).length, ca = NOS.filter(n => n.ge >= 7.5).length / CAT.geral.n;
     const aviso = pouco ? `<div class="alerta"><strong>Poucos produtos avaliados</strong><p>${ge.length ? `Só ${fmt(ge.length)} dos ${fmt(l.length)} produtos ${ge.length === 1 ? 'tem' : 'têm'} nota geral` : `Nenhum dos ${fmt(l.length)} produtos tem nota geral`}. Com menos de ${MIN}, não comparamos esta nota com a do catálogo.</p></div>` : '';
-    return cartao('notas', 'As notas, perto do catálogo <a class="rasc" href="#notas" title="O que isso quer dizer">rascunho</a>', !compara ? 'Quantos produtos da marca receberam cada nota.' : `A bolinha é a nota do meio da marca: metade dos produtos fica acima, metade abaixo. O traço é a do catálogo. A faixa cinza guarda a metade do meio do catálogo${achado ? ', e a bolinha fica roxa quando sai dela' : ''}.`,
+    return cartao('notas', `As notas da marca e as do catálogo <a class="rasc" href="#notas" title="O que isso quer dizer">rascunho</a>`, !compara ? 'Quantos produtos da marca receberam cada nota.' : `A bolinha é a nota do meio da marca: metade dos produtos fica acima, metade abaixo. O traço é a do catálogo. A faixa cinza guarda a metade do meio do catálogo${achado ? ', e a bolinha fica roxa quando sai dela' : ''}.`,
       `${aviso}<div class="pmFs">${linhas}${compara ? '<div class="pmE" aria-hidden="true"><span>0</span><span>5</span><span>10</span></div>' : ''}</div>
 ${pouco ? '' : `<p class="dica">Nota geral 7,5 ou mais: ${fmt(altas)} de ${fmt(ge.length)} produtos (${fmt(100 * altas / ge.length)}%). No catálogo, ${fmt(100 * ca)}%.</p>`}${semNota(l)}
 <p class="dica">O número depende do que a marca vende. Quem faz séruns de um ativo só, por exemplo, tende a ficar mais baixo na nota geral. As notas olham só a lista de ingredientes.</p>`); }
@@ -89,14 +89,16 @@ ${pouco ? '' : `<p class="dica">Nota geral 7,5 ou mais: ${fmt(altas)} de ${fmt(g
     return cartao('preco', 'Preço por 100 ml ou g', 'O preço do meio em cada tipo de produto: metade custa mais, metade custa menos. Ao lado, o do catálogo.', `<div class="pmPs">${ls.map(([t, a, b]) => `<div data-tipo="${esc(t)}"><span><b>${esc(t)}</b><small>${pl(a.length, 'produto', 'produtos')}</small></span><span><b>${reais(meio(a))}</b><small>catálogo ${reais(meio(b))}</small></span></div>`).join('')}</div>
 ${com.length < MIN ? `<div class="alerta"><strong>São poucos preços</strong><p>Só ${com.length === 1 ? '1 produto da marca tem' : `${fmt(com.length)} produtos da marca têm`} preço aqui. Use como ideia, não como retrato da marca.</p></div>` : ''}<p class="dica">${fmt(com.length)} de ${fmt(l.length)} produtos com preço. Lojas: ${onde}. Ligamos o produto da loja à fórmula pelo nome.</p>`); }
 
-  const AV = { 1: 'O nome parece de um kit, com mais de um produto', 2: 'As porcentagens informadas passam de 100%', 4: 'Uma porcentagem não cabe no lugar que o ingrediente ocupa na lista', 8: 'A lista está em ordem alfabética, não de quantidade', 16: 'O nome cita um ingrediente que não está na lista', 32: 'Faltam ingredientes para ser a fórmula inteira', 64: 'A porcentagem informada é alta demais para o lugar na lista', 128: 'A lista parece seguir a ordem de preparo, não a de quantidade', 256: 'A lista é quase igual à de um produto de outra empresa' };
+  const AV = { 1: 'O nome parece de um kit, com mais de um produto', 2: 'As porcentagens informadas passam de 100%', 4: 'Uma porcentagem não cabe no lugar que o ingrediente ocupa na lista', 8: 'A lista está em ordem alfabética, não de quantidade', 16: 'O nome cita um ingrediente que não está na lista', 32: 'Faltam ingredientes para ser a fórmula inteira', 64: 'A porcentagem informada é alta demais para o lugar na lista', 128: 'A lista parece seguir a ordem de preparo, não a de quantidade', 256: 'A lista é quase igual à de um produto de outra empresa', 512: 'O nome promete espuma, mas a lista não tem o que faça espuma' };
   function avisos(l) { const c = l.filter(n => n.sus); if (!c.length) return cartao('avisos', 'Avisos no cadastro', '', `<p class="pmVazio">Nenhum dos ${fmt(l.length)} produtos tem aviso. Isso não garante que as listas estejam certas: compare com o frasco.</p>`);
     const ls = D.suspeitas.map(([b, t]) => [AV[b] || esc(t), c.filter(n => n.sus & b).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
     return cartao('avisos', 'Avisos no cadastro', `${fmt(c.length)} de ${fmt(l.length)} produtos ${c.length === 1 ? 'tem' : 'têm'} algum aviso: a lista pode estar errada, incompleta ou fora da ordem de quantidade. O catálogo é preenchido por usuários, então a falha pode não ser da marca.`, `<ul class="pmAv">${ls.map(([t, v]) => `<li><b>${fmt(v)}</b><span>${t}</span></li>`).join('')}</ul><details><summary>Ver ${c.length === 1 ? 'o produto' : `os ${fmt(c.length)} produtos`}</summary><div class="viz">${c.map(n => linha(n, `<small>${esc(tipo(n))}</small>`, '')).join('')}</div></details>`); }
 
   // ---------------- tela
   function pinta() { const k = atual, l = DA[k];
-    corpo.innerHTML = cabeca(k, l) + `<div class="pmG"><div>${tipos(k, l)}${mapinha(k)}${quadroNotas(k, l)}${melhores(l)}</div><div>${ingredientes(k, l)}${parecidas(k)}${dupes(k)}${preco(k, l)}${avisos(l)}</div></div>`; pintaMapinha(); }
+    // com avaliados que bastem, os mais bem colocados abrem a página; com poucos, vêm depois do quadro que explica por quê
+    const cheio = notas(l, 'ge').length >= MIN;
+    corpo.innerHTML = cabeca(k, l) + `<div class="pmG"><div>${cheio ? melhores(l) : ''}${tipos(k, l)}${quadroNotas(k, l)}${cheio ? '' : melhores(l)}${mapinha(k)}</div><div>${ingredientes(k, l)}${dupes(k)}${preco(k, l)}${parecidas(k)}${avisos(l)}</div></div>`; pintaMapinha(); }
   const refaz = (id, h) => { const e = corpo.querySelector('#pm-' + id); e.outerHTML = h; };
   troca.innerHTML = D.marcas.map((m, k) => [m.nome, k]).sort((a, b) => a[0].localeCompare(b[0], 'pt')).map(([n, k]) => `<option value="${k}">${esc(n)}</option>`).join('');
 
@@ -108,7 +110,7 @@ ${com.length < MIN ? `<div class="alerta"><strong>São poucos preços</strong><p
     lista.innerHTML = l.slice(0, corte).map(k => `<a class="mlC" href="#m-${slug(k)}" data-marca="${k}">${logo(k, celular ? 28 : 34)}<span><strong>${esc(D.marcas[k].nome)}</strong><small>${pl(DA[k].length, 'produto', 'produtos')}</small></span></a>`).join('');
     $m('#mlN').textContent = !l.length ? 'Nenhuma marca com esse nome.' : corte < l.length ? `${fmt(corte)} de ${fmt(l.length)} marcas` : pl(l.length, 'marca', 'marcas');
     const b = $m('#mlMais'); b.hidden = corte >= l.length; b.textContent = `Mostrar todas as ${fmt(l.length)} marcas`; }
-  if (lista) { $m('#mlGrupo').innerHTML = '<option value="">Todos os grupos</option>' + D.grupos.map((g, k) => D.marcas.some(m => m.g === k) ? `<option value="${k}">${esc(g.nome)}</option>` : '').join('');
+  if (lista) { $m('#mlGrupo').innerHTML = '<option value="">Todos os tipos</option>' + D.grupos.map((g, k) => D.marcas.some(m => m.g === k) ? `<option value="${k}">${esc(g.nome)}</option>` : '').join('');
     $m('#mlBusca').addEventListener('input', pintaLista); $m('#mlOrdem').addEventListener('change', pintaLista); $m('#mlGrupo').addEventListener('change', pintaLista);
     $m('#mlMais').onclick = () => { const n = lista.children.length; todas = true; pintaLista(); lista.children[n].focus({ preventScroll: true }); }; let era = innerWidth <= 480; addEventListener('resize', () => { if (era !== (innerWidth <= 480)) { era = !era; pintaLista(); } }); pintaLista(); }
 

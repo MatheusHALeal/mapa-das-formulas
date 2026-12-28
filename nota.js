@@ -2,7 +2,7 @@
 // página (navegador), para a conta ser a mesma nos dois lugares.
 //
 // Como funciona:
-// 1. Cada ingrediente com nota entra com a nota dele (0 a 10) vezes a chance de estar na dose que funciona (fatorDose).
+// 1. Cada ingrediente com nota entra com a nota dele (0 a 10) vezes a parte da dose estudada que ele deve ter (fatorDose).
 //    A dose sai da porcentagem declarada, depois de conferida contra a lista (alegacoes); sem ela, da posição na lista e da "linha do 1%"
 //    (o primeiro conservante ou espessante com teto conhecido: quem vem depois dele quase sempre tem menos de 1%).
 // 2. Dentro de um pilar (por exemplo "puxa água"), o melhor ingrediente pesa mais e os outros somam cada vez menos:
@@ -165,25 +165,34 @@
   // nota antiga, com os quatro critérios (régua versão 2); fica para comparação
   function notaGeral(f, pesos) { var m = 0; ['evidencia', 'entrega', 'estabilidade', 'tolerancia'].forEach(function (c) { m += f[c] * pesos[c]; }); return Math.round((m - 1) / 4 * 100) / 10; }
 
-  // Chance de o ingrediente estar na dose que funciona. k = posição (1 = primeiro), linha = posição da linha do 1% (−1 se não há),
-  // dose = menor concentração (%) com benefício em estudo; null = não se sabe (conta pela metade); teto e piso vêm dos marcos.
+  // Que parte da dose estudada o ingrediente tem, de 0 a 1: min(1, concentração ÷ dose). Com a porcentagem declarada, a conta é direta; sem ela,
+  // é a média da mesma conta sobre todas as concentrações possíveis naquela posição. Até a v52, quem não declarava recebia a chance de PASSAR da
+  // dose, e perdia de 0,2 a 0,5 ponto por nota só por não declarar (decisão de 27/12/2026: a mesma régua para os dois).
+  // Menos de metade da dose estudada não conta (DOSE.parteMin): sem esse mínimo, migalhas de muitos ativos somavam e a lista longa ganhava nota
+  // (explora_minimo.js: a relação entre tamanho da lista e eficácia nos séruns vai de 0,37 para 0,31; antes da troca era 0,23).
+  // k = posição (1 = primeiro), linha = posição da linha do 1% (−1 se não há), dose = menor concentração (%) com benefício em estudo;
+  // null = não se sabe (conta pela metade); teto e piso vêm dos marcos.
   // Acima da linha do 1%, a concentração segue uma curva log-normal com mediana a × k^(−b), cortada entre o piso e o teto.
   // Abaixo da linha, a mediana é de 0,18%. Os números foram ajustados com 440 concentrações escritas na lista de ingredientes (as do nome do produto ficam fora: são alegação; com elas a curva sai igual)
   // (explora_marcos_valida.js): quem vem em 2º lugar tem cerca de 11% na mediana, em 3º 7%, em 5º 4% e em 10º menos de 2%.
   // Abaixo de 0,01% o rótulo não diz nada: um peptídeo estudado em partes por milhão pode estar na dose ou em traço, e a
   // posição não separa os dois casos. Aí vale o mesmo que para dose desconhecida.
-  var DOSE = { a: 24, b: 1.15, s: .65, baixo: .18, sBaixo: 1.2, minimo: .01 };
+  var DOSE = { a: 24, b: 1.15, s: .65, baixo: .18, sBaixo: 1.2, minimo: .01, parteMin: .5 };
   function Phi(z) { var t = 1 / (1 + .2316419 * Math.abs(z)), d = .3989423 * Math.exp(-z * z / 2), p = d * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; }
   function fatorDose(k, linha, dose, declarada, teto, piso) {
     var acima = linha < 0 ? k <= 13 : k < linha;
-    if (dose != null && declarada) return Math.min(1, declarada / dose);
+    if (dose != null && declarada) return declarada < DOSE.parteMin * dose ? 0 : Math.min(1, declarada / dose);
     if (dose == null || dose < DOSE.minimo) return acima ? .5 : .3;
-    if (!acima) return Phi((Math.log(DOSE.baixo) - Math.log(dose)) / DOSE.sBaixo);
-    var med = Math.min(100 / k, DOSE.a * Math.pow(k, -DOSE.b)), cdf = function (x) { return Phi((Math.log(x) - Math.log(med)) / DOSE.s); };
-    var tt = Math.min(teto || 1e9, 100 / k), FU = cdf(tt), FL = piso ? cdf(piso) : 0;
-    if (piso && dose <= piso) return 1; if (dose >= tt) return 0;
-    var den = FU - FL; if (den < 1e-4) return 0;
-    return Math.max(0, Math.min(1, (FU - cdf(dose)) / den));
+    if (!acima) return parteMedia(DOSE.baixo, DOSE.sBaixo, dose, 0, Infinity);
+    return parteMedia(Math.min(100 / k, DOSE.a * Math.pow(k, -DOSE.b)), DOSE.s, dose, piso || 0, Math.min(teto || 1e9, 100 / k));
+  }
+  // média de min(1, C ÷ dose), zero abaixo da parte mínima, com C log-normal (mediana med, desvio s) cortada entre piso e teto
+  function parteMedia(med, s, dose, piso, teto) {
+    if (piso && dose <= piso) return 1;
+    var mu = Math.log(med), F = function (x) { return x === Infinity ? 1 : x > 0 ? Phi((Math.log(x) - mu) / s) : 0; }, E = function (x) { return x > 0 ? Math.exp(mu + s * s / 2) * Phi((Math.log(x) - mu - s * s) / s) : 0; };
+    var den = F(teto) - F(piso); if (den < 1e-4) { var r = Math.max(piso, Math.min(teto, med)) / dose; return r < DOSE.parteMin ? 0 : Math.min(1, r); }
+    var x = Math.min(dose, teto), lo = Math.min(x, Math.max(piso, DOSE.parteMin * dose)), soma = (E(x) - E(lo)) / dose + (dose < teto ? F(teto) - F(dose) : 0);
+    return Math.max(0, Math.min(1, soma / den));
   }
   // Faixa provável da concentração (%) na posição k: os pontos de 10%, 50% e 90% da mesma curva que o fatorDose usa.
   function PhiInv(p) { var a = -8, b = 8, i, m; for (i = 0; i < 50; i++) { m = (a + b) / 2; if (Phi(m) < p) a = m; else b = m; } return (a + b) / 2; }
@@ -214,7 +223,7 @@
   // lista desmente, e porcentagem de complexo ou de encapsulado contada como se fosse do ativo. Regra (27/12/2026):
   // 1. filtro solar, ativo de remédio de balcão (bloco antes da água, ou ácido salicílico até 2%) contam inteiros: a quantidade é regulada;
   // 2. porcentagem de complexo, mistura ou encapsulado não conta como porcentagem do ativo. Como não dá para saber quanto há do ativo,
-  //    ele entra com 30% de chance de estar na dose, no máximo (o mesmo que se usa em lista fora de ordem). Vai em dec com sinal negativo;
+  //    ele entra com 30% da dose estudada, no máximo (o mesmo que se usa em lista fora de ordem). Vai em dec com sinal negativo;
   // 3. as outras contam só até o topo da faixa que a lista permite para aquela posição (faixa(...).hi, sem usar a própria alegação), com folga de 1,5 vez, que é o erro típico da estimativa. Até o 3º lugar vale só o limite físico (o 2º não passa de 50%, o 3º de 33%);
   // 4. a nota nunca lê o nome do produto: recebe só o que saiu daqui (analise.js chama alegacoes uma vez por produto).
   var REGULADO = /^(zinc-oxide|titanium-dioxide|butyl-methoxydibenzoylmethane|homosalate|octocrylene|benzophenone-[34]|ethylhexyl-(salicylate|methoxycinnamate|triazone|dimethyl-paba)|phenylbenzimidazole-sulfonic-acid|benzoyl-peroxide|sulfur|adapalene|bis-ethylhexyloxyphenol.*|methylene-bis-benzo.*|diethylamino-hydroxybenzoyl.*|diethylhexyl-butamido.*|drometrizole-.*|terephthalylidene.*|tris-biphenyl.*|polysilicone-15|menthyl-anthranilate|aluminum-(chlorohydrate|zirconium.*)|alcohol(-denat)?)$/;
