@@ -351,6 +351,12 @@ details.nf[open] { border-color: var(--ink); }
 .alerta { border: 1.5px solid var(--ink); border-radius: 12px; padding: 10px 14px; margin: 14px 0 4px; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); } .alerta strong { color: var(--ink); } .alerta ul { margin: 6px 0; padding-left: 18px; } .alerta p { margin: 0; font-size: 13.5px; color: var(--muted); }
 .rasc { font: 600 12px var(--label); letter-spacing: .08em; color: var(--ink-2); border: 1px solid var(--line-2); border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: 1px; }
 .ger .nf { border-color: var(--ink); } .ger .nf summary b { font-size: 34px; } .gerC > div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; line-height: 1.35; } .gerC span { min-width: 0; } .gerC b { font-variant-numeric: tabular-nums; white-space: nowrap; } .gerC > .gerT { border-bottom: 0; border-top: 1.5px solid var(--ink); font-weight: 700; } .ger .nfC { margin-top: 10px !important; }
+.tamL { display: inline-flex; align-items: center; gap: 5px; } .tamB { display: inline-block; border-radius: 50%; background: var(--dot); margin-left: 7px; } .tamB.vaz { width: 6px; height: 6px; background: none; border: 1px solid var(--dot); }
+.rkCx { max-width: 760px; background: var(--card); border: 1.5px solid var(--line-2); border-radius: 14px; padding: 16px 18px 14px; } .rkTxt { margin: 0 0 10px; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+.rkMapa, #rankings .vermais { font: 600 14.5px var(--body); color: var(--ink); background: var(--bg); border: 1.5px solid var(--line-2); border-radius: 10px; padding: 9px 14px; min-height: 42px; cursor: pointer; } .rkMapa:hover, #rankings .vermais:hover { border-color: var(--ink); } #rankings .vermais { margin-top: 14px; }
+.rkF { font: 700 13.5px var(--label); letter-spacing: .04em; color: var(--ink); margin: 20px 0 2px; padding-bottom: 6px; border-bottom: 1.5px solid var(--ink); } .rkN { margin: 14px 0 0; font-size: 13.5px; color: var(--muted); } .rkVazio { margin: 16px 0 4px; font-size: 15px; color: var(--muted); } .rkPe { margin: 16px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
+.rkPar { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; border-bottom: 1.5px solid var(--line-2); padding: 4px 0; } .rkPar .lp:last-child { border-bottom: 0; } .rkS b { font: 700 17px var(--body); font-variant-numeric: tabular-nums; }
+.rkB { display: block; height: 6px; border-radius: 3px; margin-top: 7px; background: linear-gradient(var(--ink), var(--ink)) left / var(--w) 100% no-repeat, var(--bg-2); }
 .notaG { display: flex; align-items: baseline; gap: 10px; margin: 8px 0 10px; } .notaG b { font: 800 40px/1 var(--display); letter-spacing: -.03em; } .notaG span { font-size: 14.5px; color: var(--ink-2); }
 .crit div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
 .pts { display: inline-flex; gap: 4px; } .pts i { width: 15px; height: 9px; border-radius: 2px; background: var(--bg-2); border: 1px solid var(--line-2); } .pts i.on { background: var(--ink); border-color: var(--ink); }
@@ -643,7 +649,7 @@ section.bloco > p.sub { background: var(--bg); box-shadow: 0 0 0 6px var(--bg); 
 <nav class="abas" aria-label="Abas"><a class="aba" href="#historia">História</a><a class="aba" href="#produtos">Produtos</a><a class="aba" href="#formulas">Fórmulas</a><a class="aba" href="#rotina">Rotina</a></nav>
 <script>
 // A página tem cinco vistas. O endereço (#produtos, #lei...) escolhe a vista antes de a página aparecer; mapa.js cuida do resto.
-window.ABA_DE = { topo: 'historia', historia: 'historia', produtos: 'produtos', explorar: 'produtos', marcas: 'produtos', formulas: 'formulas', texturas: 'formulas', notas: 'formulas', lei: 'formulas', rotina: 'rotina', metodo: 'metodo' };
+window.ABA_DE = { topo: 'historia', historia: 'historia', produtos: 'produtos', explorar: 'produtos', rankings: 'produtos', marcas: 'produtos', formulas: 'formulas', texturas: 'formulas', notas: 'formulas', lei: 'formulas', rotina: 'rotina', metodo: 'metodo' };
 document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 'historia';
 </script>
 
@@ -681,9 +687,10 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
   <section class="bloco prim" id="explorar" data-vista="produtos">
     <span class="micro">Explorar</span>
     <h2>Agora o mapa é <em>seu</em></h2>
-    <p class="sub">Toque num ponto para abrir o perfil do produto: a lista de ingredientes na ordem do rótulo, as notas da fórmula, os prováveis dupes em outras marcas e as fórmulas mais parecidas. O perfil também diz de onde é a lista: o padrão do rótulo e o ano do cadastro. Aproxime com os botões, com dois dedos ou com Ctrl + rolagem do mouse; de perto, os pontos viram as embalagens. Com o mapa aproximado, arraste para andar por ele, e o botão da seta em círculo volta ao mapa inteiro. O último botão abre o mapa em tela cheia; para sair, use o botão no alto ou a tecla Esc.</p>
+    <p class="sub">Toque num ponto para abrir o perfil do produto: a lista de ingredientes na ordem do rótulo, as notas da fórmula, os prováveis dupes em outras marcas e as fórmulas mais parecidas. O perfil também diz de onde é a lista: o padrão do rótulo e o ano do cadastro. Aproxime com os botões, com dois dedos ou com Ctrl + rolagem do mouse; de perto, os pontos viram as embalagens. Com o mapa aproximado, arraste para andar por ele, e o botão da seta em círculo volta ao mapa inteiro. O último botão abre o mapa em tela cheia; para sair, use o botão no alto ou a tecla Esc. O tamanho do ponto segue a nota que você escolher: quanto maior, mais alta. Para ver em lista, desça até os <a href="#rankings">rankings</a>.</p>
     <div class="ctrl">
       <label class="busca">Produto<input id="busca" type="search" placeholder="nome ou marca" autocomplete="off"><div class="sug" id="sug" hidden></div></label>
+      <label>Tamanho dos pontos<select id="tamanho"></select></label>
       <label>Destacar no mapa<select id="lente"></select></label>
       <label>Ingrediente<input id="ingBusca" type="search" list="ingLista" placeholder="ex.: niacinamide" autocomplete="off"><datalist id="ingLista"></datalist></label>
       <label class="chk"><input id="verLig" type="checkbox"><span>Mostrar todas as linhas</span></label>
@@ -696,6 +703,20 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
         <figcaption class="legend" id="leg2"></figcaption>
       </figure>
     </div>
+  </section>
+
+  <section class="bloco" id="rankings" data-vista="produtos">
+    <span class="micro">Rankings</span>
+    <h2>As fórmulas <em>em lista</em></h2>
+    <p class="sub">As mesmas notas do mapa, em ordem. Elas olham só a lista de ingredientes e são um rascunho. Dentro de cada faixa, a diferença entre um produto e outro não quer dizer nada.</p>
+    <div class="ctrl">
+      <label>Ranking<select id="rkQual"></select></label>
+      <label>Tipo de produto<select id="rkTipo"></select></label>
+      <label>Região do mapa<select id="rkReg"></select></label>
+    </div>
+    <div class="rkCx"><p class="rkTxt" id="rkTxt"></p><button type="button" class="rkMapa" id="rkMapa">Ver no mapa</button>
+      <div id="rkCorpo" aria-live="polite"></div>
+      <p class="rkPe">Não é indicação de uso. Muitas fórmulas do alto levam retinol ou ácidos, que podem irritar. Retinol e outros retinoides ficam de fora na gravidez e na amamentação.</p></div>
   </section>
 
   <section class="bloco" id="marcas" data-vista="produtos">
@@ -814,6 +835,7 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
 
 <script src="rotina.js"></script>
 <script src="marcas.js"></script>
+<script src="rankings.js"></script>
 <script src="nota.js"></script>
 <script src="historia.js"></script>
 <script src="mapa.js"></script>

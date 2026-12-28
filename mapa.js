@@ -78,6 +78,7 @@
   // cadastro com cara de erro: kit ou lista que não fecha fica sem nota; lista em ordem alfabética conta só o que tem porcentagem declarada
   function notasDe(n) { return MOTOR && !(n.sus & (D.semNotaSusp || 0)) ? MOTOR.avalia(n.l.map(g => ING[g].s), CONC.get(n.i) || {}, n.n, D.tipos[n.t], n.sus & 8 ? 1 : n.sus & D.preparo ? 2 : 0) : null; }
   function blocoSuspeita(n) { if (!n.sus || !D.suspeitas) return ''; const l = D.suspeitas.filter(([b]) => n.sus & b).map(([b, t]) => b === 16 && n.susN ? `O nome do produto cita ${esc(n.susN)}, que não está na lista.` : t);
+    if (n.sus === D.igualOutra) { const ig = n.dp.filter(([q, s]) => s >= 90 && D.marcas[NOS[q].m].dono !== D.marcas[n.m].dono); return `<div class="alerta"><strong>Esta lista pode ser de outro produto</strong><p>Ela é praticamente igual à de ${ig.slice(0, 2).map(([q]) => `<button type="button" class="lk" data-p="${q}">${esc(D.marcas[NOS[q].m].nome)} ${esc(NOS[q].n)}</button>`).join(' e à de ')}, de outra empresa. As duas marcas podem usar a mesma fábrica, mas o mais comum é a lista ter sido cadastrada no produto errado. Não dá para saber qual dos dois está certo: compare com o frasco.</p></div>`; }
     if (n.sus === D.preparo) return `<div class="alerta"><strong>Nesta lista, a ordem não indica a quantidade</strong><p>${l[0]} Nesses casos, usamos na nota a dose mais comum do ingrediente em outras fórmulas. A nota fica menos precisa.</p></div>`;
     return `<div class="alerta"><strong>Este cadastro tem cara de erro</strong><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul><p>O catálogo é preenchido por usuários. Compare com o frasco antes de confiar nesta lista.${n.sus & (D.semNotaSusp || 0) ? ' Por isso este produto ficou sem nota.' : ''}</p></div>`; }
   // como os grupos viram a nota da categoria, em uma frase com os números do próprio produto
@@ -246,7 +247,7 @@
       this.cv = cv; this.ctx = cv.getContext('2d'); this.o = o; this.W = 0; this.H = 0;
       this.x = new Float32Array(N); this.y = new Float32Array(N); this.sx = new Float32Array(N); this.sy = new Float32Array(N); this.tx = new Float32Array(N); this.ty = new Float32Array(N);
       this.al = new Float32Array(N); this.sal = new Float32Array(N); this.tal = new Float32Array(N); this.rr = new Float32Array(N).fill(1); this.srr = new Float32Array(N); this.trr = new Float32Array(N).fill(1);
-      this.cor = new Uint8Array(N); this.pj = { ox: 0, oy: 0, kx: 1, ky: 1 }; this.spj = null; this.tpj = null; this.regA = 0; this.sreg = 0; this.treg = 0; this.c = null; this.t = 1; this.zoomU = null; this.sel = -1;
+      this.cor = new Uint8Array(N); this.anel = new Uint8Array(N); this.pj = { ox: 0, oy: 0, kx: 1, ky: 1 }; this.spj = null; this.tpj = null; this.regA = 0; this.sreg = 0; this.treg = 0; this.c = null; this.t = 1; this.zoomU = null; this.sel = -1;
       NOS.forEach(n => { this.x[n.i] = n.x; this.y[n.i] = n.y; });
       new ResizeObserver(() => this.resize()).observe(cv);
       cv.addEventListener('pointermove', e => this.hover(e)); cv.addEventListener('pointerleave', () => tip(null));
@@ -268,7 +269,7 @@
       for (let i = 0; i < N; i++) {
         this.sx[i] = this.x[i]; this.sy[i] = this.y[i]; this.sal[i] = this.al[i]; this.srr[i] = this.rr[i];
         if (c.layout) { this.tx[i] = c.layout[2 * i]; this.ty[i] = c.layout[2 * i + 1]; } else { this.tx[i] = NOS[i].x; this.ty[i] = NOS[i].y; }
-        const e = c.estilo ? c.estilo(NOS[i]) : [0, .8, 1]; this.cor[i] = e[0]; this.tal[i] = e[1]; this.trr[i] = e[2] || 1;
+        const e = c.estilo ? c.estilo(NOS[i]) : [0, .8, 1]; this.cor[i] = e[0]; this.tal[i] = e[1]; this.trr[i] = e[2] || 1; this.anel[i] = e[3] ? 1 : 0;
       }
       this.spj = { ...this.pj }; this.tpj = this.alvoPj(c); this.sreg = this.regA; this.treg = c.regioes ? 1 : 0;
       // quando o palco troca de "espaço" (mapa <-> gráfico), os pontos viajam em coordenadas de tela
@@ -311,9 +312,11 @@
       tracaLig(s.rede, s.redeA || .5, s.redeL || .7, COR.ink);
       tracaLig(s.lig, s.ligA || .35, s.ligL || 1, s.ligCor != null ? COR.a[s.ligCor] : COR.ink);
       // pontos, em lotes por cor e opacidade
-      const lotes = new Map();
-      for (let i = 0; i < N; i++) { const a = this.al[i]; if (a < .03) continue; const q = a > .8 ? 4 : a > .5 ? 3 : a > .25 ? 2 : 1, k = this.cor[i] * 8 + q; let l = lotes.get(k); if (!l) lotes.set(k, l = []); l.push(i); }
+      const lotes = new Map(), aneis = [[], []];
+      for (let i = 0; i < N; i++) { const a = this.al[i]; if (a < .03) continue; if (this.anel[i]) { aneis[a > .4 ? 1 : 0].push(i); continue; } const q = a > .8 ? 4 : a > .5 ? 3 : a > .25 ? 2 : 1, k = this.cor[i] * 8 + q; let l = lotes.get(k); if (!l) lotes.set(k, l = []); l.push(i); }
       const NIV = [0, .16, .38, .65, .95];
+      // sem nota: só o contorno, para não parecer nota zero
+      aneis.forEach((l, k) => { if (!l.length) return; c.globalAlpha = k ? .5 : .2; c.lineWidth = 1; c.strokeStyle = COR.a[0]; c.beginPath(); for (const i of l) { const [px, py] = this.troca && this.t < 1 ? [this.x[i], this.y[i]] : P(this.x[i], this.y[i]); if (px < -5 || py < -5 || px > this.W + 5 || py > this.H + 5) continue; const r = R * this.rr[i]; c.moveTo(px + r, py); c.arc(px, py, r, 0, 6.2832); } c.stroke(); });
       for (const k of [...lotes.keys()].sort((a, b) => (a >> 3 === 0 ? -1 : 0) - (b >> 3 === 0 ? -1 : 0) || a - b)) { c.globalAlpha = NIV[k & 7]; c.fillStyle = COR.a[k >> 3]; c.beginPath();
         for (const i of lotes.get(k)) { let px, py; if (this.troca && this.t < 1) { px = this.x[i]; py = this.y[i]; } else[px, py] = P(this.x[i], this.y[i]); if (px < -5 || py < -5 || px > this.W + 5 || py > this.H + 5) continue; const r = R * this.rr[i]; c.moveTo(px + r, py); c.arc(px, py, r, 0, 6.2832); } c.fill(); }
       c.globalAlpha = 1;
@@ -477,6 +480,9 @@
   $('#ingLista').innerHTML = ING.map((g, i) => [g, i]).filter(([g]) => g.df >= 15 && g.s).sort((a, b) => b[0].df - a[0].df).slice(0, 700).map(([g]) => `<option value="${esc(g.n)}">`).join('');
   const LEG_LIG = '<span class="leg-lig"><i></i>linha mais forte = receitas mais parecidas</span>';
   const mapa2 = new Mapa($('#cv2'), { interativo: true, onPick: i => escolhe(i), onRegiao: k => abre('r', k) }); window.__mapa2 = mapa2;
+  // tamanho dos pontos pela nota: a área cresce com a nota, e quem não tem nota vira um contorno pequeno
+  const TAMS = [['g', 'ge', 'Nota geral'], ['h', 'nh', 'Hidratar'], ['m', 'nm', 'Manchas'], ['a', 'na', 'Acne'], ['s', 'ns', 'Antissinais'], ['c', 'nc', 'Acalmar e barreira'], ['x', 'nx', 'Textura'], ['l', 'nl', 'Suavidade na limpeza']], tamR = v => .4 + 2.8 * Math.pow(v / 10, 2);
+  const selTam = $('#tamanho'); selTam.innerHTML = '<option value="">Todos iguais</option>' + TAMS.map(([k, , t]) => `<option value="${k}">${t}</option>`).join(''); selTam.value = D.geralR ? 'g' : '';
   function cenaExp() { const v = lente.value, sel = mapa2.sel, ligs = sel >= 0 ? NOS[sel].v.map(([q, sv]) => [sel, q, sv]) : [], verLig = $('#verLig').checked;
     let c = { regioes: true, tons: true, estilo: n => [0, .7, 1], lig: ligs, ligA: 1, ligL: 1.8, rede: verLig ? D.lig : null, redeA: .3, redeL: .6, tit: 'Todas as fórmulas', count: fmt(N) + ' fórmulas', leg: legFamilias() };
     const destaca = (f, nome, cor) => { const l = NOS.filter(f), pos = lenteIng >= 0 ? l.map(n => n.l.indexOf(lenteIng) + 1).sort((a, b) => a - b) : null; c.estilo = n => f(n) ? [cor, .95, 1.25] : [0, .22, .85]; c.rotulos = false; c.tons = false; c.redeA = .16; c.count = `${fmt(l.length)} de ${fmt(N)} fórmulas (${fmt(100 * l.length / N, 1)}%)`; c.leg = `<span><i class="sw s${cor}"></i>${esc(nome)}</span><span><i class="sw s0"></i>as demais</span>` + (pos && pos.length ? `<span>posição mediana na lista: ${pos[pos.length >> 1]}ª</span>` : ''); c.tit = nome; };
@@ -492,10 +498,14 @@
     else if (v[0] === 'x') destaca(n => n.tx === +v.slice(1), 'Textura: ' + D.texturas[+v.slice(1)].nome, 2);
     else if (v[0] === 'k') destaca(n => n.mk === +v.slice(1), lente.selectedOptions[0].textContent, 2);
     else if (v[0] === 't') destaca(n => n.t === +v.slice(1), D.tipos[+v.slice(1)], 2);
+    const tm = TAMS.find(x => x[0] === selTam.value); if (tm) { const [, campo, nomeT] = tm, est = c.estilo, com = NOS.filter(n => n[campo] >= 0).length;
+      c.estilo = n => { const e = est(n), v = n[campo]; return v < 0 ? [e[0], e[1], .6, 1] : [e[0], Math.min(.95, e[1] * (.55 + .085 * v)), tamR(v)]; }; c.dica = n => n[campo] >= 0 ? `${D.tipos[n.t]} · ${nomeT.toLowerCase()} ${fmt(n[campo], 1)}` : `${D.tipos[n.t]} · sem nota neste critério`;
+      const bola = v => { const d = Math.max(4, Math.round(tamR(v) * 5.6)); return `<i class="tamB" style="width:${d}px;height:${d}px"></i>`; };
+      c.leg = `<span class="tamL">${esc(nomeT)}: ${bola(1)}1 ${bola(5)}5 ${bola(9)}9 <i class="tamB vaz"></i>sem nota</span>` + c.leg; if (c.tit === 'Todas as fórmulas') c.count = `${fmt(com)} de ${fmt(N)} com nota`; }
     if (sel >= 0) c.notas = [{ i: sel, t: D.marcas[NOS[sel].m].nome + ' ' + NOS[sel].n, larg: 26 }];
     $('#fig2Tit').textContent = c.tit; $('#fig2Count').textContent = c.count; $('#leg2').innerHTML = c.leg + (verLig || sel >= 0 ? LEG_LIG : ''); return c; }
   function atualiza(im) { mapa2.cena(cenaExp(), im); }
-  $('#verLig').addEventListener('change', () => atualiza(true));
+  $('#verLig').addEventListener('change', () => atualiza(true)); selTam.addEventListener('change', () => atualiza());
   lente.addEventListener('change', () => { lenteIng = -1; $('#ingBusca').value = ''; atualiza(); });
   $('#ingBusca').addEventListener('change', e => { const t = e.target.value.trim().toLowerCase(); lenteIng = t ? ING.findIndex(g => g.n.toLowerCase() === t) : -1; if (lenteIng < 0 && t) lenteIng = ING.findIndex(g => g.n.toLowerCase().includes(t)); if (lenteIng >= 0) lente.value = ''; atualiza(); });
   $('#zmais').onclick = () => { mapa2.zoom(1.6, mapa2.W / 2, mapa2.H / 2); mapa2.achaPerto(); }; $('#zmenos').onclick = () => mapa2.zoom(1 / 1.6, mapa2.W / 2, mapa2.H / 2); $('#zfit').onclick = () => { mapa2.zoomU = null; atualiza(); };
@@ -669,6 +679,7 @@
       <article><h3>As três faixas de quantidade</h3><p>O rótulo não diz quanto há de cada ingrediente, só a ordem. Na lista de cada produto, linhas tracejadas separam três faixas prováveis: mais de 5%, de 1% a 5% e menos de 1%.</p><p>Quando a marca informa a porcentagem, ela aparece ao lado do ingrediente. Só conta na nota se couber na posição em que ele está na lista.</p><p class="ex">Em 440 porcentagens escritas em rótulos, a faixa acertou 86% das vezes.</p></article>
       ${du ? `<article><h3>Os prováveis dupes</h3><p>É um produto de outra marca com a lista de ingredientes muito parecida, ou com os mesmos ativos e nota próxima numa base parecida. A ficha avisa quando as duas marcas são do mesmo dono e, se houver preço, quanto um sai mais barato.</p><p>Não garante a mesma textura nem o mesmo resultado na pele.</p><p class="ex">${fmt(du.n)} fórmulas têm um provável dupe. Nos pares de lista quase igual, ${fmt(Math.round(du.donoLista))}% são de marcas do mesmo dono.</p></article>` : ''}`;
     $('#guia').insertAdjacentHTML('afterend', `<p class="guia-pe">${ex ? `Para ver as três leituras numa ficha de verdade, <button type="button" class="lk" data-p="${D.caso}">abra o ${esc(D.marcas[ex.m].nome)} ${esc(ex.n)}</button>. ` : ''}As contas e os limites de cada uma estão em <a href="#metodo">Como foi feito</a>.</p>`); }
+  if (window.montaRankings) window.montaRankings({ ...H, foto, notasDe, reais, noMapaCom(k, t) { selTam.value = k; lente.value = t >= 0 ? 't' + t : ''; if (t >= 0 && !lente.value) lente.value = ''; lenteIng = -1; $('#ingBusca').value = ''; mapa2.zoomU = null; atualiza(); noMapa(); } });
   addEventListener('hashchange', daHash); vaiAba(abaAtual, null, true); daHash();
   // busca: a mesma lógica serve a abertura (abre o perfil) e o explorador (centra no mapa)
   function ligaBusca(inp, sug, aoEscolher) {
