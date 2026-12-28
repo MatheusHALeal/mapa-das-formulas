@@ -11,7 +11,7 @@
   try { D = await fetch('rede.json').then(r => r.json()); }
   catch (e) { $('#figCount').textContent = 'não foi possível carregar os dados'; return; }
 
-  const NOS = D.nos.map((a, i) => ({ i, s: a[0], n: a[1], m: a[2], t: a[3], c: a[4], x: a[5], y: a[6], v: a[7], l: a[8], rep: a[9], fr: a[10], al: a[11], ik: a[12], mk: a[13] || 0, outros: a[14] || [], rf: a[15] || 0, fs: a[16] || 0, rs: a[17] || [], vc: a[18] || null, tx: a[19] ?? -1, ano: a[20] || 0, irm: a[21] || [], p100: a[22] || 0, pr: a[23] || 0, nh: a[24] ?? -1, nm: a[25] ?? -1, na: a[26] ?? -1, ns: a[27] ?? -1, sus: a[28] || 0, susN: a[29] || '', sb: a[30] || 0, nl: a[31] ?? -1, dp: a[32] || [], nc: a[33] ?? -1, nx: a[34] ?? -1, g: D.marcas[a[2]].g, q: a[8].length }));
+  const NOS = D.nos.map((a, i) => ({ i, s: a[0], n: a[1], m: a[2], t: a[3], c: a[4], x: a[5], y: a[6], v: a[7], l: a[8], rep: a[9], fr: a[10], al: a[11], ik: a[12], mk: a[13] || 0, outros: a[14] || [], rf: a[15] || 0, fs: a[16] || 0, rs: a[17] || [], vc: a[18] || null, tx: a[19] ?? -1, ano: a[20] || 0, irm: a[21] || [], p100: a[22] || 0, pr: a[23] || 0, nh: a[24] ?? -1, nm: a[25] ?? -1, na: a[26] ?? -1, ns: a[27] ?? -1, sus: a[28] || 0, susN: a[29] || '', sb: a[30] || 0, nl: a[31] ?? -1, dp: a[32] || [], nc: a[33] ?? -1, nx: a[34] ?? -1, ge: a[35] ?? -1, gp: a[36] ?? -1, g: D.marcas[a[2]].g, q: a[8].length }));
   const ING = D.ing.map(a => ({ n: a[0], f: a[1], av: a[2], irr: a[3], com: a[4], df: a[5], s: a[6], rg: a[7] ?? -1, ex: a[8] || '', se: a[9] || 0 }));
   const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   // preços no Brasil (quando a análise os traz): ofertas por fórmula e preço típico de quem leva cada ingrediente
@@ -162,10 +162,23 @@
     let h = '<h4>Para pele sensível</h4>';
     if (!serio) h += `<div class="orig"><p class="orig-t">Nada da lista de atenção<span>Sem perfume, sem alérgeno de perfume declarado e sem os conservantes que mais dão alergia.</span></p>${n.q < 8 || n.sus ? '<p>A lista deste cadastro é curta ou tem cara de erro: confira no frasco.</p>' : ''}</div>`;
     h += linhas.map(([t, x]) => `<div class="regra sens"><b>${t}</b><span>${x}</span></div>`).join('');
-    return h + `<p class="dica">É uma contagem do que a lista traz, não uma nota. ${serio ? 'A maioria das pessoas usa esses ingredientes sem problema; o quadro serve para quem tem pele sensível ou alergia conhecida.' : 'Não garante que o produto não irrite: óleos essenciais fora da lista da União Europeia, por exemplo, não entram.'}</p>`; }
+    return h + `<p class="dica">É uma contagem do que a lista traz, não uma nota. A nota geral, quando existe, desconta uma parte. ${serio ? 'A maioria das pessoas usa esses ingredientes sem problema; o quadro serve para quem tem pele sensível ou alergia conhecida.' : 'Não garante que o produto não irrite: óleos essenciais fora da lista da União Europeia, por exemplo, não entram.'}</p>`; }
   function blocoSensIng(g) { const c = SENS && ING[g].se ? SENS.classes.find(x => x.id === ING[g].se) : null; if (!c) return '';
     return `<div class="orig"><p class="orig-t">Para pele sensível<span>${esc(c.nome)}</span></p><p>${esc(c.texto)}</p>${c.id === 2 ? `<p>${esc(SENS.limite)}</p>` : ''}</div>`; }
   const REMEDIO = { adapalene: 'adapaleno', tretinoin: 'tretinoína', hydroquinone: 'hidroquinona', clindamycin: 'clindamicina', 'clindamycin-phosphate': 'clindamicina' };
+  // nota geral: a posição já vem calculada (precisa do catálogo inteiro); a conta que a ficha mostra é refeita aqui com as regras de nota.js
+  const SEMGERAL = { 1: 'Protetor solar não recebe nota geral. O que mais importa nele é quanto protege, e a lista de ingredientes não diz isso.', 2: 'Este produto leva vários filtros solares. O que mais importa nele é quanto protege, e a lista de ingredientes não diz isso.',
+    3: 'A lista deste cadastro tem um problema, descrito no aviso no alto da ficha. Uma nota geral aqui seria comparação injusta.', 5: 'Nenhuma nota desta fórmula chegou a 1. Pode ser um produto com outra finalidade, que esta página não avalia.', 6: 'A fórmula contém remédio, e as notas daqui só cobrem ingredientes cosméticos.', 7: 'Este produto não tem nota de suavidade, que é a base da nota geral na limpeza.' };
+  function blocoGeral(n) { if (!NF || !NF.GERAL || !D.geralR) return ''; const t = D.tipos[n.t], cab = '<h4>Nota geral <span class="rasc">rascunho</span></h4>';
+    if (n.gp === -4 && t === 'Outros') return `${cab}<p class="dica gerS">Não identificamos o tipo deste produto, e a nota geral só compara produtos do mesmo tipo.</p>`;
+    if (n.ge < 0) return SEMGERAL[-n.gp] ? `${cab}<p class="dica gerS">${SEMGERAL[-n.gp]}</p>` : '';
+    const limp = t === 'Limpeza', nome = NF.GERAL.tipos[t], tot = (D.geralR.por.find(p => p[0] === t) || [])[1], ds = NF.descontos(n.sb, limp), pct = Math.floor(n.gp * 10 + 1e-6), NM = c => esc((MOTOR.categorias.find(C => C.id === c) || {}).nome || c);
+    let como; if (limp) como = `Na limpeza, a comparação usa a nota de suavidade, que aqui é ${fmt(n.nl, 1)}.`;
+    else { const e = NF.eficacia({ hidratar: n.nh, manchas: n.nm, acne: n.na, antissinais: n.ns, acalmar: n.nc, textura: n.nx });
+      como = `Pesa 70% a nota mais alta da fórmula (${NM(e.melhor)}, ${fmt(e.notaMelhor, 1)}) e 30% ${e.outro && e.notaOutro > 0 ? `a mais alta do outro grupo (${NM(e.outro)}, ${fmt(e.notaOutro, 1)})` : 'o outro grupo de notas, que aqui ficou em zero'}. Um grupo trata: manchas, acne, antissinais e textura. O outro cuida: hidratar e acalmar.`; }
+    return `${cab}<div class="nfs ger">${linhaNota('nfg', `Entre os ${esc(nome)}`.replace('Entre os máscaras', 'Entre as máscaras'), n.ge, `${pct ? `à frente de ${pct}% das ${fmt(tot)} fórmulas do tipo` : `entre as últimas das ${fmt(tot)} fórmulas do tipo`}${ds.length ? ', menos os avisos' : ''}`, 'ver a conta', false)}`
+      + `<div class="gerC"><div><span>Posição entre ${limp ? 'os produtos de limpeza' : t === 'Máscara' ? 'as máscaras' : `os ${esc(nome)}`}</span><b>${fmt(n.gp, 1)}</b></div>${ds.map(d => `<div><span>${esc(d.nome)}</span><b>−${fmt(d.v, d.v * 10 % 1 ? 2 : 1)}</b></div>`).join('')}<div class="gerT"><span>Nota geral</span><b>${fmt(n.ge, 1)}</b></div></div>`
+      + `<p class="nfC">${como}</p><p class="plR plV">${ds.length ? `O tamanho dos descontos é escolha nossa.${limp ? ' Em produto de enxaguar, eles valem a metade.' : ''} ` : 'Nenhum aviso que desconte. '}A nota compara listas de ingredientes. Não diz se o produto serve para a sua pele, e diferenças de poucos décimos não querem dizer nada.</p></div></details></div>`; }
   function blocoNotas(n) { const r = notasDe(n); if (!r) return ''; const com = MOTOR.categorias.filter(C => r[C.id].nota >= 1), quase = MOTOR.categorias.filter(C => r[C.id].nota != null && r[C.id].nota < 1), sem = MOTOR.categorias.filter(C => r[C.id].nota == null); if (!com.length && !quase.length && !n.l.some(g => REMEDIO[ING[g].s])) return '';
     const nomes = l => esc(juntaE(l.map(d => D.notas[d.fam].formas[d.forma].nome)));
     let h = '<h4>Notas da fórmula <span class="rasc">rascunho</span></h4><div class="nfs">';
@@ -554,6 +567,7 @@
     h += blocoOrigem(n);
     h += blocoPreco(n);
     if (n.rs.length) h += '<h4>Atenção regulatória</h4>' + n.rs.map(k => { const s = D.reg.subs[k], g = s.ing.find(x => n.l.includes(x)); const pro = s.regras.filter(r => r.status === 'proibido'); return `<div class="regra"><button type="button" class="lk" data-g="${g}">${esc(s.nome)}</button><span>${s.presenca ? pro.map(r => `${esc(r.j)}: ${r.desde > D.reg.hoje ? 'sai em ' : 'proibido desde '}${dataBR(r.desde)}`).join(' · ') : 'Tem teto de concentração em algum mercado; o rótulo não permite conferir a dose.'}</span></div>`; }).join('');
+    h += blocoGeral(n);
     h += blocoNotas(n);
     h += blocoLimpeza(n);
     h += blocoSensivel(n);

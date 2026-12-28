@@ -366,6 +366,24 @@
     return { avalia: avalia, de10: de10 };
   }
 
-  var api = { ordemDePreparo: ordemDePreparo, corteDoPreparo: corteDoPreparo, faixa: faixa, bandas: bandas, criaLimpeza: criaLimpeza, cria: cria, notaDe: notaDe, notaGeral: notaGeral, fatorDose: fatorDose, lerNome: lerNome, alegacoes: alegacoes, deComplexo: deComplexo, REGULADO: REGULADO, BALCAO: BALCAO, marcos: marcos, eMarco1: eMarco1, CATEGORIAS: CATEGORIAS, TETO_CAMINHO: TETO_CAMINHO, SEM_NOTA: SEM_NOTA, TETO1: MARCO1, TETO_LEGAL: TETO_LEGAL, DOSE: DOSE };
+  // Nota geral (explora_geral2.js, 27/12/2026). Eficácia = 70% do melhor objetivo + 30% do melhor do outro grupo; média simples contaria o mesmo
+  // ativo várias vezes (manchas e antissinais andam juntas). A eficácia vira a posição entre os produtos do mesmo tipo, e os avisos descontam.
+  // Trocar 70/30 por 60/40 ou 80/20 muda 2% a 3% dos produtos em mais de 1 ponto. O tamanho de cada desconto é escolha nossa; a ordem vem das fontes.
+  var GERAL = { peso: .7, minimo: 1, tratar: ['manchas', 'acne', 'antissinais', 'textura'], cuidar: ['hidratar', 'acalmar'], filtros: 3,
+    tipos: { 'Sérum': 'séruns', 'Hidratante': 'hidratantes', 'Tônico e água': 'tônicos e águas', 'Máscara': 'máscaras', 'Lábios': 'produtos para os lábios', 'Olhos': 'produtos para os olhos', 'Limpeza': 'produtos de limpeza' },
+    enxague: .5, descontos: [
+      { bits: 3, v: .5, nome: 'Perfume ou alérgeno de perfume' },   // conta uma vez só: somar os dois puniria o rótulo que detalha o perfume
+      { bits: 4, v: 1, nome: 'Conservante MI ou MCI' },
+      { bits: 8, v: .5, nome: 'Conservante que libera formol' }] };
+  function eficacia(notas) {
+    var melhor = function (l) { var m = null; l.forEach(function (c) { if (notas[c] != null && notas[c] >= 0 && (m == null || notas[c] > notas[m])) m = c; }); return m; };
+    var t = melhor(GERAL.tratar), u = melhor(GERAL.cuidar), nt = t ? notas[t] : 0, nu = u ? notas[u] : 0, a = nt > nu ? t : u, b = nt > nu ? u : t, na = Math.max(nt, nu), nb = Math.min(nt, nu);
+    return { v: GERAL.peso * na + (1 - GERAL.peso) * nb, melhor: a, outro: b, notaMelhor: na, notaOutro: nb };
+  }
+  function descontos(bits, enxagua) { return GERAL.descontos.filter(function (d) { return bits & d.bits; }).map(function (d) { return { nome: d.nome, v: enxagua ? d.v * GERAL.enxague : d.v }; }); }
+  // quantos por cento dos produtos do tipo têm eficácia menor, em nota de 0 a 9,9 (sempre arredondada para baixo)
+  function posicao(v, ordenada) { var a = 0, b = ordenada.length; while (a < b) { var m = (a + b) >> 1; if (ordenada[m] < v - 1e-9) a = m + 1; else b = m; } return Math.min(9.9, Math.floor(100 * a / ordenada.length + 1e-9) / 10); }
+
+  var api = { GERAL: GERAL, eficacia: eficacia, descontos: descontos, posicao: posicao, ordemDePreparo: ordemDePreparo, corteDoPreparo: corteDoPreparo, faixa: faixa, bandas: bandas, criaLimpeza: criaLimpeza, cria: cria, notaDe: notaDe, notaGeral: notaGeral, fatorDose: fatorDose, lerNome: lerNome, alegacoes: alegacoes, deComplexo: deComplexo, REGULADO: REGULADO, BALCAO: BALCAO, marcos: marcos, eMarco1: eMarco1, CATEGORIAS: CATEGORIAS, TETO_CAMINHO: TETO_CAMINHO, SEM_NOTA: SEM_NOTA, TETO1: MARCO1, TETO_LEGAL: TETO_LEGAL, DOSE: DOSE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.NotaFormula = api;
 })(typeof window !== 'undefined' ? window : this);
