@@ -57,7 +57,7 @@ button { font-family: inherit; }
 .topnav a.cta { background: var(--ink); color: var(--bg); }
 .topnav a.aba[aria-current="page"] { background: var(--ink); color: var(--bg); }
 /* vistas: só a da aba atual aparece */
-:root:not([data-aba="historia"]) [data-vista="historia"], :root:not([data-aba="produtos"]) [data-vista="produtos"], :root:not([data-aba="rankings"]) [data-vista="rankings"], :root:not([data-aba="marcas"]) [data-vista="marcas"], :root:not([data-aba="formulas"]) [data-vista="formulas"], :root:not([data-aba="rotina"]) [data-vista="rotina"], :root:not([data-aba="metodo"]) [data-vista="metodo"] { display: none !important; }
+:root:not([data-aba="historia"]) [data-vista="historia"], :root:not([data-aba="produtos"]) [data-vista="produtos"], :root:not([data-aba="rankings"]) [data-vista="rankings"], :root:not([data-aba="marcas"]) [data-vista="marcas"], :root:not([data-aba="formulas"]) [data-vista="formulas"], :root:not([data-aba="rotina"]) [data-vista="rotina"], :root:not([data-aba="metodo"]) [data-vista="metodo"], :root:not([data-aba="modelos"]) [data-vista="modelos"], :root:not([data-aba="referencias"]) [data-vista="referencias"] { display: none !important; }
 .abas { display: none; }
 @media (max-width: 859px) {
   .topnav a.aba { display: none; }
@@ -194,6 +194,28 @@ html.cheia #zcheia .ab { display: none; } html.cheia #zcheia .fe { display: grid
 html.cheia .fig-top { align-items: center; } html.cheia .fig-count { margin-left: auto; }
 html.cheia .sai-cheia { display: block; min-height: 40px; padding: 0 16px; margin-left: 12px; border: 0; border-radius: 10px; background: var(--ink); color: var(--bg); font: 600 14px/1 var(--body); white-space: nowrap; cursor: pointer; }
 @media (max-width: 700px) { html.cheia .exp .fig-count { display: none; } html.cheia .sai-cheia { margin-left: auto; } html.cheia #leg2 { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; } html.cheia #leg2 > * { flex: none; } }
+.selm { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 10px; max-width: min(78%, 380px); min-height: 44px; padding: 6px 14px; border: 1px solid var(--ink); border-radius: 22px; background: var(--card); color: var(--ink); font: 600 14px/1.2 var(--body); cursor: pointer; box-shadow: 2px 2px 0 var(--ink); }
+@media (min-width: 860px) { .selm { left: 14px; transform: none; } }
+.selm span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .selm i { font-style: normal; font-size: 16px; }
+.foot-l { display: flex; flex-wrap: wrap; gap: 4px 22px; } .foot-l a { padding: 8px 0; }
+.moC { background: var(--card); border: 1.5px solid var(--line-2); border-radius: var(--r); padding: 18px clamp(14px, 2.4vw, 26px) 20px; margin: 0 0 16px; min-width: 0; }
+.moC h3 { font: 800 24px/1.15 var(--display); letter-spacing: -.02em; margin: 0 0 8px; } .moC h4 { font: 700 16.5px/1.3 var(--body); margin: 0 0 4px; } .moC p { font-size: 15.5px; line-height: 1.5; color: var(--ink-2); margin: 0 0 10px; max-width: 66ch; }
+.moEsc { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; } .moEsc button { font: 600 14.5px/1.25 var(--body); color: var(--ink); background: var(--bg); border: 1.5px solid var(--line-2); border-radius: 10px; padding: 9px 13px; min-height: 44px; cursor: pointer; text-align: left; } .moEsc button[aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); } .moEsc button.certa { outline: 3px solid var(--a1); outline-offset: 2px; } .moEsc button:disabled { cursor: default; }
+.moProd { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; } .moProd > div { display: grid; gap: 2px; min-width: 0; justify-items: start; } .moProd small { color: var(--muted); font-size: 13.5px; } .moProd b { font-size: 17px; line-height: 1.25; }
+.moPassos { list-style: none; counter-reset: p; margin: 0; padding: 0; display: grid; gap: 18px; } .moPassos > li { counter-increment: p; position: relative; padding-left: 42px; min-width: 0; } .moPassos > li::before { content: counter(p); position: absolute; left: 0; top: -2px; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--ink); display: grid; place-items: center; font: 700 14px var(--body); }
+.moIng { display: grid; gap: 2px; } .moIng label { display: grid; grid-template-columns: 22px minmax(0, 1.3fr) minmax(40px, 1fr) 34px; gap: 10px; align-items: center; min-height: 48px; cursor: pointer; border-bottom: 1px solid var(--line); } .moIng input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); } .moN { font-size: 15px; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; } .moN small { display: block; font-size: 13px; color: var(--muted); } .moB { height: 12px; background: var(--bg-2); border-radius: 6px; overflow: hidden; } .moB i { display: block; height: 100%; background: var(--a1); border-radius: 6px; transition: width .25s; } .moIng b { text-align: right; font-variant-numeric: tabular-nums; } .moIng .sai .moN { text-decoration: line-through; color: var(--muted); } .moIng .sai .moB i { background: var(--line-2); }
+.moCat { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; } .moCat > div { background: var(--bg-2); border: 1.5px solid transparent; border-radius: 10px; padding: 9px 12px; } .moCat .usa { border-color: var(--ink); background: var(--card); } .moCat span { display: block; font-size: 13.5px; color: var(--ink-2); } .moCat b { font: 800 23px/1.2 var(--display); } .moCat small { margin-left: 8px; color: var(--muted); font-size: 13px; }
+.moC .moFim { display: flex; align-items: center; gap: 14px; margin: 16px 0 6px; padding-top: 14px; border-top: 1.5px solid var(--ink); max-width: none; } .moFim b { font: 800 40px/1 var(--display); letter-spacing: -.03em; color: var(--ink); white-space: nowrap; } .moFim span { min-width: 0; }
+.moDose { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 26px; } .moDose > div { min-width: 0; } .moLis { margin: 0; padding: 0; list-style: none; counter-reset: l; border: 1.5px solid var(--ink); border-radius: 10px; overflow: hidden; align-self: start; user-select: none; } .moLis li { counter-increment: l; display: flex; gap: 8px; align-items: center; height: 27px; padding: 0 10px; font-size: 14px; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; } .moLis li::before { content: counter(l); width: 18px; font: 500 12px var(--mono); color: var(--muted); } .moLis .eu { background: var(--a1); color: #fff; font-weight: 700; cursor: grab; touch-action: none; } .moLis .eu::before { color: #fff; } .moLis .con { background: var(--bg-2); font-weight: 600; }
+.moR { display: grid; gap: 4px; margin: 0 0 12px; font-size: 15px; max-width: 460px; } .moR input { width: 100%; height: 32px; accent-color: var(--ink); }
+.moEixo { position: relative; height: 84px; margin: 12px 0 10px; background: linear-gradient(var(--line-2), var(--line-2)) 0 44px / 100% 1.5px no-repeat; } .moEixo i { position: absolute; } .moEixo .fx { top: 36px; height: 17px; border-radius: 9px; background: var(--a1); opacity: .32; } .moEixo .md { top: 32px; width: 4px; height: 25px; margin-left: -2px; border-radius: 2px; background: var(--a1); } .moEixo .ds { top: 18px; width: 0; height: 40px; border-left: 2px dashed var(--ink); } .moEixo .ds em { position: absolute; left: 6px; top: -14px; font: 600 13px var(--body); white-space: nowrap; } .moEixo .ds em.esq { left: auto; right: 6px; } .moEixo span { position: absolute; top: 62px; font: 500 12.5px var(--mono); color: var(--muted); transform: translateX(-50%); } .moEixo span:first-of-type { transform: none; }
+.moRot { margin: 0 0 10px; padding-left: 38px; font-size: 15.5px; line-height: 1.5; } .moRot li { padding: 3px 8px; } .moRot .eu { background: var(--a1); color: #fff; border-radius: 6px; font-weight: 700; } .moRot .eu::marker { color: var(--ink); } .moRot small { color: var(--muted); }
+.moPl { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 22px 28px; } .moPl b { display: block; font: 800 27px/1.1 var(--display); letter-spacing: -.02em; margin-bottom: 4px; } .moPl p { font-size: 14.5px; margin: 0; }
+.rfL { margin: 0; padding: 0; list-style: none; max-width: 860px; } .rfL li { display: grid; gap: 3px; padding: 12px 0; border-bottom: 1px solid var(--line-2); min-width: 0; } .rfL a { font: 600 16px/1.35 var(--body); overflow-wrap: anywhere; } .rfM { font-size: 13.5px; color: var(--muted); } .rfU { font-size: 14.5px; color: var(--ink-2); line-height: 1.4; }
+#modelos .vermais, #referencias .vermais { min-height: 44px; border: 1.5px solid var(--line-2); border-radius: 10px; }
+.prom { display: grid; gap: 0; margin: 6px 0 8px; } .prom > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; } .prom small { display: block; color: var(--muted); font-size: 13.5px; } .prom b { font-variant-numeric: tabular-nums; }
+.busL { display: flex; flex-wrap: wrap; gap: 8px; } .busL a { display: inline-flex; align-items: center; min-height: 42px; padding: 6px 14px; border: 1.5px solid var(--line-2); border-radius: 10px; font: 600 14.5px var(--body); color: var(--ink); text-decoration: none; background: var(--card); }
+@media (max-width: 700px) { .moDose { grid-template-columns: 1fr; } .moLis li { height: 25px; } .moPassos > li { padding-left: 0; } .moPassos > li::before { position: static; margin-bottom: 6px; } .moIng label { grid-template-columns: 22px minmax(0, 1fr) 60px 30px; } }
 .zoom { position: absolute; right: 14px; top: 10px; display: grid; gap: 7px; z-index: 2; }
 .zoom button { width: 40px; height: 40px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); font: 600 20px/1 var(--body); border-radius: 50%; cursor: pointer; box-shadow: var(--sombra); }
 @media (max-width: 859px) { .exp .fig { height: min(66vh, 540px); margin: 0 -8px; border-radius: 22px; } }
@@ -678,7 +700,7 @@ section.bloco > p.sub { background: var(--bg); box-shadow: 0 0 0 6px var(--bg); 
 .pmR { grid-column: 1 / -1; position: relative; display: block; height: 16px; margin: 0 7px; } .pmR::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 2px; background: var(--bg-2); } .pmR i { position: absolute; display: block; } .pmR .fx { top: 3px; height: 10px; background: var(--line-2); border-radius: 3px; } .pmR .md { top: 0; width: 2px; height: 16px; margin-left: -1px; background: var(--ink); } .pmR .pt { top: 1px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--ink); border: 2px solid var(--card); box-sizing: border-box; } .pmF.fora .pt { background: var(--a1); }
 .pmE { display: flex; justify-content: space-between; font: 500 12px var(--mono); color: var(--muted); padding-top: 5px; margin: 0 3px; }
 .pmSel { display: grid; gap: 4px; font: 600 13.5px var(--body); color: var(--ink-2); margin: 0 0 6px; } .pmSel select { width: 100%; }
-.pmI { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 10px 0 12px; color: var(--ink); font: 600 15px/1.3 var(--body); cursor: pointer; } .pmI > span { overflow-wrap: anywhere; } .pmI:hover > span { text-decoration: underline; } .pmI em { display: block; font: 500 13px var(--body); font-style: normal; color: var(--muted); } .pmI b { text-align: right; font-variant-numeric: tabular-nums; } .pmI b small { display: block; font: 500 12px var(--mono); color: var(--muted); }
+.pmI { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 10px 0 12px; color: var(--ink); font: 600 15px/1.3 var(--body); cursor: pointer; } .pmI > span { overflow-wrap: anywhere; } button.pmI:hover > span { text-decoration: underline; } div.pmI { cursor: default; } .pmHist { max-width: 68ch; } .pmI em { display: block; font: 500 13px var(--body); font-style: normal; color: var(--muted); } .pmI b { text-align: right; font-variant-numeric: tabular-nums; } .pmI b small { display: block; font: 500 12px var(--mono); color: var(--muted); }
 .pmI u { grid-column: 1 / -1; position: relative; height: 8px; border-radius: 3px; background: linear-gradient(var(--ink), var(--ink)) left / var(--w) 100% no-repeat, var(--bg-2); } .pmI u::after { content: ""; position: absolute; left: var(--o); top: -3px; width: 3px; height: 14px; margin-left: -1px; background: var(--ink); border: solid var(--card); border-width: 0 1px; box-sizing: content-box; }
 .pmVs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .pmVs a { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 8px 11px 10px; font: 600 15px var(--body); color: var(--ink); text-decoration: none; background: var(--bg); border: 1.5px solid var(--line-2); border-radius: 9px; overflow: hidden; } .pmVs a:hover { border-color: var(--ink); } .pmVs span { min-width: 0; } .pmVs em { font: 600 11.5px var(--body); font-style: normal; background: var(--ink); color: var(--bg); border-radius: 5px; padding: 1px 6px; margin-left: 7px; white-space: nowrap; } .pmVs b { font: 500 13.5px var(--mono); flex: none; } .pmVs u { position: absolute; left: 0; bottom: 0; height: 3px; width: var(--w); background: var(--ink); }
 .pmPs > div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; } .pmPs span + span { text-align: right; } .pmPs small { display: block; font-size: 13px; color: var(--muted); } .pmPs b { font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -726,7 +748,7 @@ details.ajusta, details.como { padding: 6px 16px; } @media (min-width: 860px) { 
 <nav class="abas" aria-label="Abas"><a class="aba" href="#historia">Início</a><a class="aba" href="#produtos">Produtos</a><a class="aba" href="#rankings">Rankings</a><a class="aba" href="#marcas">Marcas</a><a class="aba" href="#formulas">Guia</a><a class="aba" href="#rotina">Rotina</a></nav>
 <script>
 // A página tem sete abas ou vistas, mais a de cada marca. O endereço (#produtos, #lei...) escolhe a vista antes de a página aparecer; mapa.js cuida do resto.
-window.ABA_DE = { topo: 'historia', historia: 'historia', produtos: 'produtos', explorar: 'produtos', rankings: 'rankings', marcas: 'marcas', rede: 'marcas', formulas: 'formulas', texturas: 'formulas', notas: 'formulas', lei: 'formulas', rotina: 'rotina', metodo: 'metodo' };
+window.ABA_DE = { topo: 'historia', historia: 'historia', produtos: 'produtos', explorar: 'produtos', rankings: 'rankings', marcas: 'marcas', rede: 'marcas', formulas: 'formulas', texturas: 'formulas', notas: 'formulas', lei: 'formulas', rotina: 'rotina', metodo: 'metodo', modelos: 'modelos', referencias: 'referencias' };
 document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || (/^#m-/.test(location.hash) ? 'marca' : 'historia');
 </script>
 
@@ -780,12 +802,14 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
       <figure class="fig" id="fig2" aria-label="Mapa para explorar">
         <div class="fig-top"><span class="micro" id="fig2Tit">Todas as fórmulas</span><span class="fig-count" id="fig2Count"></span><button type="button" class="sai-cheia" id="saiCheia">Sair da tela cheia ✕</button></div>
         <div class="palco"><canvas id="cv2" role="img" aria-label="Mapa das fórmulas, navegável"></canvas>
+        <button type="button" class="selm" id="selMapa" hidden><span></span><i aria-hidden="true">✕</i></button>
           <div class="zoom"><button type="button" id="zmais" aria-label="Aproximar">+</button><button type="button" id="zmenos" aria-label="Afastar">−</button><button type="button" id="zfit" aria-label="Voltar ao mapa inteiro" title="Voltar ao mapa inteiro"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.5M4 3v4h4"/></svg></button><button type="button" id="zcheia" aria-label="Abrir em tela cheia" title="Tela cheia" aria-pressed="false"><span class="ab"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></span><span class="fe"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v4H3M17 7h-4V3M13 17v-4h4M3 13h4v4"/></svg></span></button></div></div>
         <figcaption class="legend" id="leg2"></figcaption>
       </figure>
     </div>
     <details class="como"><summary>Como usar o mapa</summary><ul>
       <li><b>Aproximar:</b> use os botões, dois dedos ou Ctrl + rolagem do mouse. De perto, os pontos viram as embalagens. Arraste para andar pelo mapa; o botão da seta em círculo volta ao mapa inteiro.</li>
+      <li><b>Tirar a seleção:</b> toque de novo no mesmo ponto, numa parte vazia do mapa ou na etiqueta com o nome do produto e o ✕. No teclado, a tecla Esc fecha a ficha e, depois, tira a seleção.</li>
       <li><b>Tela cheia:</b> é o último botão. Para sair, use o botão no alto, o voltar do celular ou a tecla Esc.</li>
       <li><b>Tamanho do ponto:</b> segue a nota que você escolher. Quanto maior, mais alta.</li>
       <li><b>Manchas roxas:</b> mostram onde as notas altas se juntam. Desmarque “Zonas dos mais bem colocados” para ver os bairros do mapa com nome e cor.</li>
@@ -932,13 +956,37 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
     <span class="micro">Como foi feito</span>
     <h2>De onde vêm os dados e como medimos a <em>semelhança</em></h2>
     <div class="metodo" id="metodoTxt"></div>
+    <p class="guia-pe">Para mexer nas contas, abra <a href="#modelos">Como pensamos</a>. As fontes estão em <a href="#referencias">Referências</a>.</p>
+  </section>
+
+  <section class="bloco prim" id="modelos" data-vista="modelos">
+    <span class="micro">Como pensamos</span>
+    <h2>Mexa nas contas e veja a <em>nota mudar</em></h2>
+    <p class="sub">Tudo aqui usa as mesmas contas das fichas. É um rascunho sem revisão de dermatologista ou formulador, e a melhor forma de saber quanto confiar nele é ver onde ele cede.</p>
+    <div class="moC"><h3>Desmonte uma nota</h3><div id="moNota"></div></div>
+    <div class="moC"><h3>Arraste o ingrediente na lista</h3><p class="moIntro">O rótulo põe os ingredientes em ordem de quantidade. A posição dá uma pista, e o conservante dá outra: ele costuma entrar com menos de 1%, então quem vem depois também tem pouco.</p>
+      <div class="moDose"><ol class="moLis" id="moLista" aria-hidden="true"></ol><div><div class="ctrl"><label>Ingrediente<select id="moAt"></select></label></div>
+        <label class="moR"><span>Lugar dele na lista: <b id="moPosT"></b></span><input type="range" id="moPos" min="2" max="16" value="4"></label><label class="moR"><span>Lugar do conservante: <b id="moLinT"></b></span><input type="range" id="moLin" min="3" max="16" value="10"></label><div id="moDoseR" aria-live="polite"></div></div></div></div>
+    <div class="moC"><h3>Adivinhe a porcentagem</h3><div id="moJogo"></div></div>
+    <div class="moC"><h3>Mude os pesos da nota geral</h3><p class="moIntro">Dois números da nota geral são escolha nossa: quanto pesa o melhor objetivo e quanto os avisos descontam. Mude os dois e veja quem sobe.</p>
+      <div class="ctrl"><label>Tipo de produto<select id="moTipo"></select></label></div><label class="moR"><span>Melhor objetivo e melhor do outro grupo: <b id="moPesoT"></b></span><input type="range" id="moPeso" min="50" max="100" step="5" value="70"></label><label class="moR"><span>Desconto dos avisos: <b id="moDescT"></b></span><input type="range" id="moDesc" min="0" max="300" step="50" value="100"></label><button type="button" class="vermais" id="moVolta">Voltar aos pesos da página</button><div id="moPesosR" aria-live="polite"></div></div>
+    <div class="moC"><h3>Onde acertamos e onde erramos</h3><div class="moPl" id="moPlacar"></div></div>
+    <p class="guia-pe">O texto completo está em <a href="#metodo">Como foi feito</a>, e os estudos, em <a href="#referencias">Referências</a>.</p>
+  </section>
+
+  <section class="bloco prim" id="referencias" data-vista="referencias">
+    <span class="micro">Referências</span>
+    <h2>De onde vem cada <em>nota</em></h2>
+    <p class="sub">São os estudos, pareceres e leis citados nas fichas. A maioria dos artigos foi lida só pelo resumo. As listas de ingredientes vêm do <a href="https://inkeedecoder.com" target="_blank" rel="noopener">INKEEDecoder</a>, e parte das outras versões, do <a href="https://world.openbeautyfacts.org" target="_blank" rel="noopener">Open Beauty Facts</a>.</p>
+    <div class="ctrl"><label class="busca">Buscar<input id="rfBusca" type="search" placeholder="ingrediente, título ou revista" autocomplete="off"></label><label>Assunto<select id="rfTema"></select></label><label>Tipo<select id="rfTipo"></select></label></div>
+    <div class="moC"><p class="mlN" id="rfN" role="status">Carregando…</p><ol class="rfL" id="rfLista"></ol><button type="button" class="vermais" id="rfMais" hidden></button></div>
   </section>
 </main>
 
 <footer class="foot"><div class="foot-in">
   <span class="brand"><i aria-hidden="true"></i><span>Mapa das Fórmulas</span></span>
   <p>Análise independente de composição de cosméticos, feita em dezembro de 2026 com listas de ingredientes publicadas no INKEEDecoder. Não é recomendação de compra nem orientação dermatológica.</p>
-  <p class="foot-l"><a href="#metodo">Como foi feito: dados, medidas e limites</a></p>
+  <p class="foot-l"><a href="#modelos">Como pensamos: mexa nas contas</a><a href="#referencias">Referências</a><a href="#metodo">Como foi feito: dados, medidas e limites</a></p>
 </div></footer>
 <aside class="perfil" id="perfil" hidden aria-label="Ficha"><div class="perfil-top"><span class="micro">Ficha</span><button type="button" id="perfilX" aria-label="Fechar a ficha">Fechar ✕</button></div><div class="perfil-in ficha" id="perfilIn" aria-live="polite"></div></aside>
 <div id="tip" role="status" aria-live="polite"></div>
@@ -949,6 +997,8 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
 <script src="pagina-marca.js"></script>
 <script src="nota.js"></script>
 <script src="lista.js"></script>
+<script src="modelos.js"></script>
+<script src="referencias.js"></script>
 <script src="historia.js"></script>
 <script src="mapa.js"></script>
 

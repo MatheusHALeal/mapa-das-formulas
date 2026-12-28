@@ -196,17 +196,18 @@
   }
   // Faixa provável da concentração (%) na posição k: os pontos de 10%, 50% e 90% da mesma curva que o fatorDose usa.
   function PhiInv(p) { var a = -8, b = 8, i, m; for (i = 0; i < 50; i++) { m = (a + b) / 2; if (Phi(m) < p) a = m; else b = m; } return (a + b) / 2; }
-  function faixa(k, linha, teto, piso) {
+  // alarga: a faixa mostrada na página usa 1,15, porque com o desvio da conta ela continha 75% dos casos, e não 80% (explora_dose_v2.js, 28/12/2026)
+  function faixa(k, linha, teto, piso, alarga) { var S = DOSE.s * (alarga || 1), SB = DOSE.sBaixo * (alarga || 1);
     var acima = linha < 0 ? k <= 13 : k < linha, q;
-    if (!acima) { q = function (f) { return Math.exp(Math.log(DOSE.baixo) + DOSE.sBaixo * PhiInv(f)); }; return { lo: q(.1), md: q(.5), hi: Math.min(1, q(.9)), acima: false }; }
-    var med = Math.min(100 / k, DOSE.a * Math.pow(k, -DOSE.b)), cdf = function (x) { return Phi((Math.log(x) - Math.log(med)) / DOSE.s); };
+    if (!acima) { q = function (f) { return Math.exp(Math.log(DOSE.baixo) + SB * PhiInv(f)); }; return { lo: q(.1), md: q(.5), hi: Math.min(1, q(.9)), acima: false }; }
+    var med = Math.min(100 / k, DOSE.a * Math.pow(k, -DOSE.b)), cdf = function (x) { return Phi((Math.log(x) - Math.log(med)) / S); };
     var tt = Math.min(teto || 1e9, 100 / k), pi = piso && piso < tt ? piso : 0, FU = cdf(tt), FL = pi ? cdf(pi) : 0, den = Math.max(1e-6, FU - FL);
-    q = function (f) { return Math.exp(Math.log(med) + DOSE.s * PhiInv(Math.min(.9999, Math.max(.0001, FL + f * den)))); };
+    q = function (f) { return Math.exp(Math.log(med) + S * PhiInv(Math.min(.9999, Math.max(.0001, FL + f * den)))); };
     return { lo: q(.1), md: q(.5), hi: q(.9), acima: true };
   }
   // Bandas desenhadas na lista do produto: 0 = provavelmente mais de 5%; 1 = entre 1% e 5%; 2 = menos de 1%; -1 = sem faixa
   // (bloco de ativos de remédio de balcão, que vem fora de ordem). Quem declara a porcentagem entra pela declarada.
-  // Conferido em 440 porcentagens escritas na lista (explora_bandas.js): 86% caem na banda da posição e 99% na banda ou na vizinha.
+  // Conferido em 440 porcentagens escritas na lista (explora_bandas.js; em 11 marcas reservadas, 82% de 77: prova_dose_v2.js): 86% caem na banda da posição e 99% na banda ou na vizinha.
   // Com cortes em 10%, 3% e 1% o acerto cai para 76%, por isso são só três bandas.
   var BANDA_CORTE = 5;
   function bandas(slugs, dec, M) {
