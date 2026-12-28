@@ -20,7 +20,7 @@
    a cor aparece só nos dados, para marcar o achado de cada passo. */
 :root {
   --bg: #f5f7f6; --bg-2: #eaece8; --card: #ffffff; --az-1: #ffffff; --az-2: #f7f9f8; --az-3: #edf0ee; --az-luz: rgba(255, 255, 255, .95); --az-sombra: rgba(20, 24, 27, .06); --ladrilho: 108px; --ink: #14181b; --ink-2: #444c52; --muted: #687178; --line: #e3e6e2; --line-2: #cdd2cd; --rejunte: #d3d9d5;
-  --dot: #8a9399; --a1: #7c4ddb; --a2: #ef5b5b; --a3: #0f9d8a; --a1-suave: #eeebfa; --marca-texto: #ffe9a8;
+  --dot: #8a9399; --a1: #7c4ddb; --a2: #ef5b5b; --a3: #0f9d8a; --a1-suave: #eeebfa; --at: #c23a3a; --marca-texto: #ffe9a8;
   --n1: #eff1ee; --n2: #e7eae6; --t1: #fbedc6; --t2: #d8ebf5; --t3: #e8e0f6; --t4: #dbf0e2; --t5: #f7e3d6; --t6: #f6dde6; --t7: #e7e6cf;
   --sombra: 0 1px 2px rgba(20, 24, 27, .06), 0 12px 30px -14px rgba(20, 24, 27, .22);
   --display: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif;
@@ -351,6 +351,15 @@ details.nf[open] { border-color: var(--ink); }
 .alerta { border: 1.5px solid var(--ink); border-radius: 12px; padding: 10px 14px; margin: 14px 0 4px; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); } .alerta strong { color: var(--ink); } .alerta ul { margin: 6px 0; padding-left: 18px; } .alerta p { margin: 0; font-size: 13.5px; color: var(--muted); }
 .rasc { font: 600 12px var(--label); letter-spacing: .08em; color: var(--ink-2); border: 1px solid var(--line-2); border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: 1px; }
 .ger .nf { border-color: var(--ink); } .ger .nf summary b { font-size: 34px; } .gerC > div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; line-height: 1.35; } .gerC span { min-width: 0; } .gerC b { font-variant-numeric: tabular-nums; white-space: nowrap; } .gerC > .gerT { border-bottom: 0; border-top: 1.5px solid var(--ink); font-weight: 700; } .ger .nfC { margin-top: 10px !important; }
+.li.ig { grid-template-columns: 20px 20px minmax(0, 1fr) auto; column-gap: 8px; align-items: start; padding: 7px 0 9px; background: linear-gradient(var(--barra, var(--dot)), var(--barra, var(--dot))) 56px calc(100% - 1px) / calc((100% - 56px) * var(--wn, 0)) 3px no-repeat; }
+.li.ig .p { padding-top: 2px; } .li.ig .ic { color: var(--ink-2); line-height: 0; padding-top: 3px; } .li.ig .fn { padding-top: 1px; } .so { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.li.ps { --barra: var(--a1); } .li.ps .ic { color: var(--a1); } .li.ps .ic svg { fill: var(--a1-suave); } .li.at { --barra: var(--at); } .li.at .ic { color: var(--at); } .li.ps .nm, .li.at .nm { font-weight: 700; } .li.ig .nm small { font-weight: 500; }
+.tg { display: flex; flex-wrap: wrap; gap: 2px 10px; font: 600 13.5px/1.35 var(--body); margin-top: 1px; } .tP { color: var(--a1); } .tA { color: var(--at); }
+.l1 { color: var(--ink); border-top: 1.5px dashed var(--ink); padding-left: 0; margin-top: -1px; } .l1.b0 { border-top: 0; } .l1.b2 { border-top-style: solid; }
+.li .dec { color: var(--ink-2); } .li .dec.al { color: var(--at); }
+.paps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; } .pch { display: inline-flex; align-items: center; gap: 6px; font: 600 13.5px var(--body); color: var(--ink); background: var(--card); border: 1.5px solid var(--line-2); border-radius: 10px; padding: 5px 10px; min-height: 36px; cursor: pointer; } .pch svg { width: 16px; height: 16px; color: var(--ink-2); flex: none; } .pch b { font: 500 12.5px var(--mono); color: var(--muted); }
+.pch .pt { width: 11px; height: 11px; border-radius: 50%; background: var(--a1); flex: none; } .pch.cA .pt { background: var(--at); border-radius: 2px; transform: rotate(45deg); } .pch:hover { border-color: var(--ink); } .pch[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); } .pch[aria-pressed="true"] svg, .pch[aria-pressed="true"] b { color: var(--bg); }
+.papX { margin: 0 0 10px; font-size: 14px !important; } .ilista.foco .li:not(.sim) { opacity: .3; }
 .tamL { display: inline-flex; align-items: center; gap: 5px; } .tamB { display: inline-block; border-radius: 50%; background: var(--dot); margin-left: 7px; } .tamB.vaz { width: 6px; height: 6px; background: none; border: 1px solid var(--dot); }
 .rkCx { max-width: 760px; background: var(--card); border: 1.5px solid var(--line-2); border-radius: 14px; padding: 16px 18px 14px; } .rkTxt { margin: 0 0 10px; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
 .rkMapa, #rankings .vermais { font: 600 14.5px var(--body); color: var(--ink); background: var(--bg); border: 1.5px solid var(--line-2); border-radius: 10px; padding: 9px 14px; min-height: 42px; cursor: pointer; } .rkMapa:hover, #rankings .vermais:hover { border-color: var(--ink); } #rankings .vermais { margin-top: 14px; }
@@ -747,7 +756,7 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
   <section class="bloco" id="notas" data-vista="formulas">
     <span class="micro">Como ler a ficha de um produto</span>
     <h2>Nota, faixas e dupes: o que cada número <em>quer dizer</em></h2>
-    <p class="sub">Toda ficha de produto traz três leituras tiradas só da lista de ingredientes. Nenhuma delas mede textura, cheiro ou como o produto se sai na sua pele.</p>
+    <p class="sub">Tudo o que a ficha de um produto mostra aqui sai só da lista de ingredientes. Nada disso mede textura, cheiro ou como o produto se sai na sua pele.</p>
     <div class="guia" id="guia"></div>
   </section>
 
@@ -837,6 +846,7 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
 <script src="marcas.js"></script>
 <script src="rankings.js"></script>
 <script src="nota.js"></script>
+<script src="lista.js"></script>
 <script src="historia.js"></script>
 <script src="mapa.js"></script>
 
