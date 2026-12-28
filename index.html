@@ -587,6 +587,8 @@ section.bloco > p.sub { background: var(--bg); box-shadow: 0 0 0 6px var(--bg); 
 .nucleos li { min-width: 0; background: var(--bg-2); border-radius: 14px; padding: 12px 14px; }
 .nucleos [data-nuc] { display: flex; gap: 11px; align-items: flex-start; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; } .nucleos [data-nuc] b { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--a1); color: #ffffff; font: 700 13px/26px var(--body); text-align: center; } .nucleos [data-nuc]:hover strong { text-decoration: underline; }
 .nucleos strong { display: block; font-size: 16px; line-height: 1.25; } .nucleos small { display: block; font-size: 14px; color: var(--ink-2); margin-top: 3px; } .nucleos li p { font-size: 14px; color: var(--muted); margin: 9px 0 0 37px; overflow-wrap: anywhere; } .nucleos .lk { display: block; width: fit-content; max-width: calc(100% - 37px); margin: 5px 0 0 37px; font-size: 14px; line-height: 1.35; text-align: left; overflow-wrap: anywhere; }
+/* no celular, a lista abre com três núcleos, para os rankings não ficarem longe */
+.nucleos .nuc-mais { display: none; } @media (max-width: 700px) { .nucleos ol:not(.tudo) li:nth-child(n+4) { display: none; } .nucleos ol:not(.tudo) + .nuc-mais { display: block; width: 100%; margin-top: 12px; padding: 11px; font: 600 15px var(--body); color: var(--ink); background: none; border: 1.5px solid var(--ink); border-radius: 10px; cursor: pointer; } }
 /* ===== linhas da rede ===== */
 .ctrl label.chk { display: flex; align-items: center; gap: 8px; padding: 10px 0; text-transform: none; letter-spacing: 0; font: 500 15px var(--body); color: var(--ink-2); cursor: pointer; }
 .ctrl label.chk input { width: 18px; height: 18px; padding: 0; margin: 0; border-radius: 4px; accent-color: var(--ink); flex: none; }
@@ -703,14 +705,14 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
   <section class="bloco prim" id="explorar" data-vista="produtos">
     <span class="micro">Explorar</span>
     <h2>Agora o mapa é <em>seu</em></h2>
-    <p class="sub">Toque num ponto para abrir o perfil do produto: a lista de ingredientes na ordem do rótulo, as notas da fórmula, os prováveis dupes em outras marcas e as fórmulas mais parecidas. O perfil também diz de onde é a lista: o padrão do rótulo e o ano do cadastro. Aproxime com os botões, com dois dedos ou com Ctrl + rolagem do mouse; de perto, os pontos viram as embalagens. Com o mapa aproximado, arraste para andar por ele, e o botão da seta em círculo volta ao mapa inteiro. O último botão abre o mapa em tela cheia; para sair, use o botão no alto ou a tecla Esc. O tamanho do ponto segue a nota que você escolher: quanto maior, mais alta. Marque <b>Zonas dos mais bem colocados</b> para ver onde as notas altas se juntam. Para ver em lista, desça até os <a href="#rankings">rankings</a>.</p>
+    <p class="sub">Toque num ponto para abrir o perfil do produto: a lista de ingredientes na ordem do rótulo, as notas da fórmula, os prováveis dupes em outras marcas e as fórmulas mais parecidas. O perfil também diz de onde é a lista: o padrão do rótulo e o ano do cadastro. Aproxime com os botões, com dois dedos ou com Ctrl + rolagem do mouse; de perto, os pontos viram as embalagens. Com o mapa aproximado, arraste para andar por ele, e o botão da seta em círculo volta ao mapa inteiro. O último botão abre o mapa em tela cheia; para sair, use o botão no alto ou a tecla Esc. O tamanho do ponto segue a nota que você escolher: quanto maior, mais alta. As manchas roxas mostram onde as notas altas se juntam; desmarque <b>Zonas dos mais bem colocados</b> para ver as regiões do mapa com nome e cor. Para ver em lista, desça até os <a href="#rankings">rankings</a>.</p>
     <div class="ctrl">
       <label class="busca">Produto<input id="busca" type="search" placeholder="nome ou marca" autocomplete="off"><div class="sug" id="sug" hidden></div></label>
       <label>Tamanho dos pontos<select id="tamanho"></select></label>
       <label>Destacar no mapa<select id="lente"></select></label>
       <label>Ingrediente<input id="ingBusca" type="search" list="ingLista" placeholder="ex.: niacinamide" autocomplete="off"><datalist id="ingLista"></datalist></label>
       <label class="chk"><input id="verLig" type="checkbox"><span>Mostrar todas as linhas</span></label>
-      <label class="chk"><input id="verZonas" type="checkbox"><span>Zonas dos mais bem colocados</span></label>
+      <label class="chk"><input id="verZonas" type="checkbox" checked><span>Zonas dos mais bem colocados</span></label>
     </div>
     <div class="exp">
       <figure class="fig" id="fig2" aria-label="Mapa para explorar">
