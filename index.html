@@ -57,13 +57,13 @@ button { font-family: inherit; }
 .topnav a.cta { background: var(--ink); color: var(--bg); }
 .topnav a.aba[aria-current="page"] { background: var(--ink); color: var(--bg); }
 /* vistas: só a da aba atual aparece */
-:root:not([data-aba="historia"]) [data-vista="historia"], :root:not([data-aba="produtos"]) [data-vista="produtos"], :root:not([data-aba="formulas"]) [data-vista="formulas"], :root:not([data-aba="rotina"]) [data-vista="rotina"], :root:not([data-aba="metodo"]) [data-vista="metodo"] { display: none !important; }
+:root:not([data-aba="historia"]) [data-vista="historia"], :root:not([data-aba="produtos"]) [data-vista="produtos"], :root:not([data-aba="rankings"]) [data-vista="rankings"], :root:not([data-aba="marcas"]) [data-vista="marcas"], :root:not([data-aba="formulas"]) [data-vista="formulas"], :root:not([data-aba="rotina"]) [data-vista="rotina"], :root:not([data-aba="metodo"]) [data-vista="metodo"] { display: none !important; }
 .abas { display: none; }
 @media (max-width: 859px) {
   .topnav a.aba { display: none; }
-  .abas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; background: var(--card); border-top: 1.5px solid var(--ink);
+  .abas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; background: var(--card); border-top: 1.5px solid var(--ink);
     padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); }
-  .abas a { text-align: center; text-decoration: none; padding: 10px 2px; border-radius: 8px; font: 700 13.5px/1.1 var(--label); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+  .abas a { text-align: center; text-decoration: none; padding: 12px 0; border-radius: 8px; font: 700 clamp(11px, 3.3vw, 14px)/1.1 var(--label); letter-spacing: .02em; text-transform: uppercase; color: var(--muted); }
   .abas a[aria-current="page"] { background: var(--ink); color: var(--bg); }
   .foot .foot-in { padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
 }
@@ -683,17 +683,28 @@ section.bloco > p.sub { background: var(--bg); box-shadow: 0 0 0 6px var(--bg); 
 .pmVs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .pmVs a { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 8px 11px 10px; font: 600 15px var(--body); color: var(--ink); text-decoration: none; background: var(--bg); border: 1.5px solid var(--line-2); border-radius: 9px; overflow: hidden; } .pmVs a:hover { border-color: var(--ink); } .pmVs span { min-width: 0; } .pmVs em { font: 600 11.5px var(--body); font-style: normal; background: var(--ink); color: var(--bg); border-radius: 5px; padding: 1px 6px; margin-left: 7px; white-space: nowrap; } .pmVs b { font: 500 13.5px var(--mono); flex: none; } .pmVs u { position: absolute; left: 0; bottom: 0; height: 3px; width: var(--w); background: var(--ink); }
 .pmPs > div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; } .pmPs span + span { text-align: right; } .pmPs small { display: block; font-size: 13px; color: var(--muted); } .pmPs b { font-weight: 700; font-variant-numeric: tabular-nums; }
 .pmAv { list-style: none; margin: 0 0 12px; padding: 0; } .pmAv li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.4; color: var(--ink-2); } .pmAv b { color: var(--ink); font-variant-numeric: tabular-nums; } .pmC details { margin: 0; }
+/* aba Marcas: a lista de todas */
+.mlN { width: fit-content; padding: 2px 6px; background: var(--bg); border-radius: 4px; margin: 4px 0 10px -6px; font-size: 14.5px; color: var(--muted); }
+.mlG { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr)); gap: 9px; }
+.mlC { display: flex; align-items: center; gap: 11px; min-width: 0; min-height: 66px; padding: 9px 12px; background: var(--card); color: var(--ink); border: 1.5px solid var(--line-2); border-radius: 14px; text-decoration: none; } .mlC:hover { border-color: var(--ink); } .mlC span { min-width: 0; } .mlC strong { display: block; font-size: 15.5px; line-height: 1.2; overflow-wrap: anywhere; } .mlC small { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
+.mlC .pmLogo { width: 44px; height: 44px; font-size: 16px; }
+#marcas .vermais { font: 600 14.5px var(--body); color: var(--ink); background: var(--bg); border: 1.5px solid var(--line-2); border-radius: 10px; padding: 9px 14px; min-height: 42px; margin-top: 12px; cursor: pointer; } #marcas .vermais:hover { border-color: var(--ink); }
+@media (max-width: 480px) { .mlG { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .mlC { gap: 9px; padding: 8px 9px; } .mlC .pmLogo { width: 36px; height: 36px; font-size: 13px; } .mlC strong { font-size: 14.5px; } }
+/* nome de marca dentro do botão de um produto: só o nome leva à página da marca */
+span[data-marca] { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; } span[data-marca]:hover { text-decoration-thickness: 2px; }
+.nucleos .nucEx { display: block; margin: 5px 0 0 37px; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; } .nucleos .nucEx .lk { display: inline; margin: 0; max-width: none; }
+.sug .sugM strong { font-weight: 700; }
 /* ===== página da marca: fim ===== */
 </style>
 
 <header class="topbar"><div class="topbar-in">
   <a class="brand" href="#historia"><i aria-hidden="true"></i><span>Mapa das Fórmulas</span></a>
-  <nav class="topnav" aria-label="Abas"><a class="aba" href="#historia">A história</a><a class="aba" href="#produtos">Produtos</a><a class="aba" href="#formulas">Fórmulas</a><a class="aba" href="#rotina">Sua rotina</a><button type="button" class="som" id="somBtn" aria-pressed="true" aria-label="Desligar o som"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="on" d="M16.5 8.8a4.6 4.6 0 0 1 0 6.4M19.2 6.2a8.3 8.3 0 0 1 0 11.6"/><path class="off" d="M17 9.5l4.5 5M21.5 9.5l-4.5 5"/></svg></button></nav>
+  <nav class="topnav" aria-label="Abas"><a class="aba" href="#historia">Início</a><a class="aba" href="#produtos">Produtos</a><a class="aba" href="#rankings">Rankings</a><a class="aba" href="#marcas">Marcas</a><a class="aba" href="#formulas">Fórmulas</a><a class="aba" href="#rotina">Sua rotina</a><button type="button" class="som" id="somBtn" aria-pressed="true" aria-label="Desligar o som"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="on" d="M16.5 8.8a4.6 4.6 0 0 1 0 6.4M19.2 6.2a8.3 8.3 0 0 1 0 11.6"/><path class="off" d="M17 9.5l4.5 5M21.5 9.5l-4.5 5"/></svg></button></nav>
 </div></header>
-<nav class="abas" aria-label="Abas"><a class="aba" href="#historia">História</a><a class="aba" href="#produtos">Produtos</a><a class="aba" href="#formulas">Fórmulas</a><a class="aba" href="#rotina">Rotina</a></nav>
+<nav class="abas" aria-label="Abas"><a class="aba" href="#historia">Início</a><a class="aba" href="#produtos">Produtos</a><a class="aba" href="#rankings">Rankings</a><a class="aba" href="#marcas">Marcas</a><a class="aba" href="#formulas">Fórmulas</a><a class="aba" href="#rotina">Rotina</a></nav>
 <script>
-// A página tem cinco vistas. O endereço (#produtos, #lei...) escolhe a vista antes de a página aparecer; mapa.js cuida do resto.
-window.ABA_DE = { topo: 'historia', historia: 'historia', produtos: 'produtos', explorar: 'produtos', rankings: 'produtos', marcas: 'produtos', formulas: 'formulas', texturas: 'formulas', notas: 'formulas', lei: 'formulas', rotina: 'rotina', metodo: 'metodo' };
+// A página tem sete abas ou vistas, mais a de cada marca. O endereço (#produtos, #lei...) escolhe a vista antes de a página aparecer; mapa.js cuida do resto.
+window.ABA_DE = { topo: 'historia', historia: 'historia', produtos: 'produtos', explorar: 'produtos', rankings: 'rankings', marcas: 'marcas', rede: 'marcas', formulas: 'formulas', texturas: 'formulas', notas: 'formulas', lei: 'formulas', rotina: 'rotina', metodo: 'metodo' };
 document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || (/^#m-/.test(location.hash) ? 'marca' : 'historia');
 </script>
 
@@ -701,8 +712,8 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
   <div>
     <p class="previa" id="previa" hidden></p>
     <span class="micro"><span data-f="meta.produtos">6.688</span> produtos · <span data-f="meta.marcas">33</span> marcas</span>
-    <h1>O seu hidratante tem um <em>gêmeo</em> que você não conhece</h1>
-    <div class="lead-wrap"><p class="lead">Abra o armário do banheiro e vire um frasco: aquela lista em letra miúda é a receita. Lemos a de milhares de produtos e arrumamos a farmácia inteira pela fórmula, não pela prateleira. Busque o que você usa e veja com quem ele se parece.</p></div>
+    <h1>Compare <em>15&nbsp;mil cosméticos</em> pela fórmula</h1>
+    <div class="lead-wrap"><p class="lead">Lemos a lista de ingredientes de cada um e pusemos perto, num mapa, os que têm receita parecida. Busque um produto para ver a lista, as notas da fórmula e com quem ele se parece. Ou role a página: passo a passo, ela mostra como o mapa foi feito e o que ele revela.</p></div>
     <label class="buscona busca"><input id="buscaH" type="search" placeholder="Busque um produto" autocomplete="off" aria-label="Buscar um produto"><div class="sug" id="sugH" hidden></div></label>
     <div class="atalhos" id="atalhos"></div>
   </div>
@@ -731,7 +742,7 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
   <section class="bloco prim" id="explorar" data-vista="produtos">
     <span class="micro">Explorar</span>
     <h2>Agora o mapa é <em>seu</em></h2>
-    <p class="sub">Toque num ponto para abrir o perfil do produto: a lista de ingredientes na ordem do rótulo, as notas da fórmula, os prováveis dupes em outras marcas e as fórmulas mais parecidas. O perfil também diz de onde é a lista: o padrão do rótulo e o ano do cadastro. Aproxime com os botões, com dois dedos ou com Ctrl + rolagem do mouse; de perto, os pontos viram as embalagens. Com o mapa aproximado, arraste para andar por ele, e o botão da seta em círculo volta ao mapa inteiro. O último botão abre o mapa em tela cheia; para sair, use o botão no alto ou a tecla Esc. O tamanho do ponto segue a nota que você escolher: quanto maior, mais alta. As manchas roxas mostram onde as notas altas se juntam; desmarque <b>Zonas dos mais bem colocados</b> para ver as regiões do mapa com nome e cor. Para ver em lista, desça até os <a href="#rankings">rankings</a>.</p>
+    <p class="sub">Toque num ponto para abrir o perfil do produto: a lista de ingredientes na ordem do rótulo, as notas da fórmula, os prováveis dupes em outras marcas e as fórmulas mais parecidas. O perfil também diz de onde é a lista: o padrão do rótulo e o ano do cadastro. Aproxime com os botões, com dois dedos ou com Ctrl + rolagem do mouse; de perto, os pontos viram as embalagens. Com o mapa aproximado, arraste para andar por ele, e o botão da seta em círculo volta ao mapa inteiro. O último botão abre o mapa em tela cheia; para sair, use o botão no alto ou a tecla Esc. O tamanho do ponto segue a nota que você escolher: quanto maior, mais alta. As manchas roxas mostram onde as notas altas se juntam; desmarque <b>Zonas dos mais bem colocados</b> para ver as regiões do mapa com nome e cor. Para ver em lista, abra a aba <a href="#rankings">Rankings</a>.</p>
     <div class="ctrl">
       <label class="busca">Produto<input id="busca" type="search" placeholder="nome ou marca" autocomplete="off"><div class="sug" id="sug" hidden></div></label>
       <label>Tamanho dos pontos<select id="tamanho"></select></label>
@@ -751,10 +762,10 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
     <div class="nucleos" id="nucleos" hidden></div>
   </section>
 
-  <section class="bloco" id="rankings" data-vista="produtos">
+  <section class="bloco prim" id="rankings" data-vista="rankings">
     <span class="micro">Rankings</span>
     <h2>As fórmulas <em>em lista</em></h2>
-    <p class="sub">As mesmas notas do mapa, em ordem. Elas olham só a lista de ingredientes e são um rascunho. Dentro de cada faixa, a diferença entre um produto e outro não quer dizer nada.</p>
+    <p class="sub">As mesmas notas do <a href="#produtos">mapa</a>, em ordem. Elas olham só a lista de ingredientes e são um rascunho. Dentro de cada faixa, a diferença entre um produto e outro não quer dizer nada.</p>
     <div class="ctrl">
       <label>Ranking<select id="rkQual"></select></label>
       <label>Tipo de produto<select id="rkTipo"></select></label>
@@ -765,8 +776,22 @@ document.documentElement.dataset.aba = window.ABA_DE[location.hash.slice(1)] || 
       <p class="rkPe">Não é indicação de uso. Muitas fórmulas do alto levam retinol ou ácidos, que podem irritar. Retinol e outros retinoides ficam de fora na gravidez e na amamentação.</p></div>
   </section>
 
-  <section class="bloco" id="marcas" data-vista="produtos">
+  <section class="bloco prim" id="marcas" data-vista="marcas">
     <span class="micro">As marcas</span>
+    <h2>Cada marca tem a <em>sua página</em></h2>
+    <p class="sub">Toque numa marca para ver que produtos ela faz, as notas perto do catálogo, os mais bem colocados, os ingredientes que ela usa mais que as outras e quanto custa. Para ver que marca se parece com qual, desça até a <a href="#rede">rede das marcas</a>.</p>
+    <div class="ctrl">
+      <label>Procurar marca<input id="mlBusca" type="search" placeholder="nome ou dono" autocomplete="off"></label>
+      <label>Ordem<select id="mlOrdem"><option value="n">Mais produtos no mapa</option><option value="az">De A a Z</option></select></label>
+      <label>Grupo<select id="mlGrupo"></select></label>
+    </div>
+    <p class="mlN" id="mlN" role="status"></p>
+    <div class="mlG" id="mlLista"></div>
+    <button type="button" class="vermais" id="mlMais" hidden></button>
+  </section>
+
+  <section class="bloco" id="rede" data-vista="marcas">
+    <span class="micro">A rede das marcas</span>
     <h2>Que marca <em>se parece</em> com qual?</h2>
     <p class="sub">No mapa, cada ponto é um produto. Nesta rede, cada círculo é uma marca inteira. Duas marcas ficam perto quando os produtos de uma vivem entre os vizinhos mais próximos dos produtos da outra, mais vezes do que o tamanho delas explicaria. Ninguém contou à rede quem é dono de quem, nem de que país cada marca vem.</p>
     <label class="mc-opc"><input id="mcDono" type="checkbox"><span>Ligar com pontilhado as marcas do mesmo dono</span></label>

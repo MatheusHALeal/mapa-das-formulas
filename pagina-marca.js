@@ -3,6 +3,8 @@
 // Quem escreve o nome de uma marca em outro arquivo usa linkMarca(D, k) ou põe data-marca="k" no elemento: o toque é tratado aqui.
 window.slugMarca = nome => nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’.]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 window.linkMarca = (D, k, rotulo) => `<a class="lkM" href="#m-${window.slugMarca(D.marcas[k].nome)}" data-marca="${k}">${(rotulo || D.marcas[k].nome).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}</a>`;
+// dono com o mesmo nome de uma marca do mapa também leva à página dela; k é a marca de que se fala, que não aponta para si mesma
+window.linkDono = (D, nome, k) => { const j = D.marcas.findIndex(m => m.nome === nome); return j >= 0 && j !== k ? window.linkMarca(D, j) : nome.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); };
 
 window.montaPaginaMarca = function (H) {
   const { D, NOS, ING, fmt, esc, foto, reais, ap, fnPT, dataBR, juntaE } = H, raiz = document.querySelector('#marca'), RK = window.__rk; if (!raiz || !RK) return;
@@ -20,8 +22,8 @@ window.montaPaginaMarca = function (H) {
   let atual = -1, ordem = 'geral', quantos = PASSO, quantosD = [PASSO, PASSO];
 
   // ---------------- logo: a mesma folha de ícones da rede das marcas; quem não tem ganha as iniciais
-  let LG = null; fetch('logos.json').then(r => r.ok ? r.json() : null).then(j => { LG = j; if (atual >= 0) { const e = corpo.querySelector('.pmLogo'); if (e) e.outerHTML = logo(atual); } }).catch(() => { });
-  function logo(k) { const nome = D.marcas[k].nome, j = LG ? LG.nomes.indexOf(nome) : -1, T = 58;
+  let LG = null; fetch('logos.json').then(r => r.ok ? r.json() : null).then(j => { LG = j; if (atual >= 0) { const e = corpo.querySelector('.pmLogo'); if (e) e.outerHTML = logo(atual); } pintaLista(); }).catch(() => { });
+  function logo(k, T = 58) { const nome = D.marcas[k].nome, j = LG ? LG.nomes.indexOf(nome) : -1;
     if (j < 0) { const p = nome.replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/); return `<i class="pmLogo" aria-hidden="true">${esc((p.length > 1 ? p[0][0] + p[1][0] : nome.slice(0, 2)).toUpperCase())}</i>`; }
     return `<i class="pmLogo" aria-hidden="true" style="background-color:${LG.fundo[j]}"><b style="width:${T}px;height:${T}px;background:url(logos.jpg) -${(j % LG.cols) * T}px -${Math.floor(j / LG.cols) * T}px / ${LG.cols * T}px ${LG.linhas * T}px no-repeat"></b></i>`; }
 
@@ -30,7 +32,7 @@ window.montaPaginaMarca = function (H) {
   const irmas = k => D.marcas.map((m, y) => y).filter(y => y !== k && D.marcas[y].dono === D.marcas[k].dono);
   function cabeca(k, l) { const m = D.marcas[k], ir = irmas(k), ge = l.filter(n => n.ge >= 0).length;
     return `<header class="pmCab"><div class="pmId">${logo(k)}<div><span class="micro">Marca · grupo ${esc(D.grupos[m.g].nome)}</span><h2 tabindex="-1">${esc(m.nome)}</h2></div></div>
-<p><strong>Dono:</strong> ${esc(m.dono)}${m.pais ? ` (${esc(m.pais)})` : ''}. ${m.donoObs ? esc(m.donoObs[0].toUpperCase() + m.donoObs.slice(1)).replace(/\.?$/, '. ') : ''}${ir.length ? `Do mesmo dono, aqui no mapa: ${juntaE(ir.map(y => link(y)))}.` : ''}</p>
+<p><strong>Dono:</strong> ${window.linkDono(D, m.dono, k)}${m.pais ? ` (${esc(m.pais)})` : ''}. ${m.donoObs ? esc(m.donoObs[0].toUpperCase() + m.donoObs.slice(1)).replace(/\.?$/, '. ') : ''}${ir.length ? `Do mesmo dono, aqui no mapa: ${juntaE(ir.map(y => link(y)))}.` : ''}</p>
 <div class="nums"><div><b>${fmt(l.length)}</b><span>${l.length === 1 ? 'produto' : 'produtos'} no mapa</span></div><div><b>${fmt(ge)}</b><span>com nota geral</span></div><div><b>${fmt(l.filter(n => n.sus).length)}</b><span>com aviso no cadastro</span></div></div>
 ${m.rep > l.length ? `<p class="dica">São ${fmt(m.rep)} cadastros. Os que trazem a mesma lista de ingredientes contam como um produto só.</p>` : ''}
 <div class="acoes"><button type="button" data-mapa-m="${k}">Ver a marca no mapa</button></div></header>`; }
@@ -71,7 +73,7 @@ ${pouco ? '' : `<p class="dica">Nota geral 7,5 ou mais: ${fmt(altas)} de ${fmt(g
     return cartao('ing', 'O que ela usa mais que as outras', 'A barra mostra em quantos dos produtos da marca o ingrediente aparece. O traço mostra o mesmo nas outras marcas.', `<div class="pmIs">${v.map(([g, a, b]) => { const f0 = fnPT(ING[g])[0], f = f0 && !ap(g).includes(f0) ? f0 : ''; return `<button type="button" class="pmI" data-g="${g}"><span>${esc(ING[g].n)}${ap(g)}${f ? `<em>${esc(f)}</em>` : ''}</span><b>${a}%<small>nas outras ${b}%</small></b><u style="--w:${a}%;--o:${b}%"></u></button>`; }).join('')}</div>${l.length < 40 ? `<p class="dica">A marca tem só ${fmt(l.length)} produtos aqui: um ou dois já mudam estas porcentagens.</p>` : ''}<p class="dica">Aparecer mais não quer dizer que seja melhor. Muitos servem para dar textura ou conservar.</p>`); }
 
   function parecidas(k) { const v = D.redeM.viz[k] || [], nome = esc(D.marcas[k].nome); if (!v.length) return cartao('viz', 'Marcas com fórmulas parecidas', '', '<p class="pmVazio">Nenhuma outra marca chega perto o bastante.</p>'); const mx = Math.max(...v.map(x => x[1]));
-    return cartao('viz', 'Marcas com fórmulas parecidas', `${fmt(v[0][1], 1)}× quer dizer que os produtos de ${nome} e ${esc(D.marcas[v[0][0]].nome)} são vizinhos no mapa ${fmt(v[0][1], 1)} vezes o que se esperaria por acaso.`, `<ul class="pmVs">${v.map(([y, q]) => `<li><a href="#m-${slug(y)}" data-marca="${y}"><span>${esc(D.marcas[y].nome)}${D.marcas[y].dono === D.marcas[k].dono ? '<em>mesmo dono</em>' : ''}</span><b>${fmt(q, 1)}×</b><u style="--w:${Math.round(100 * q / mx)}%"></u></a></li>`).join('')}</ul>`); }
+    return cartao('viz', 'Marcas com fórmulas parecidas', `${fmt(v[0][1], 1)}× quer dizer que os produtos de ${nome} e ${link(v[0][0])} são vizinhos no mapa ${fmt(v[0][1], 1)} vezes o que se esperaria por acaso.`, `<ul class="pmVs">${v.map(([y, q]) => `<li><a href="#m-${slug(y)}" data-marca="${y}"><span>${esc(D.marcas[y].nome)}${D.marcas[y].dono === D.marcas[k].dono ? '<em>mesmo dono</em>' : ''}</span><b>${fmt(q, 1)}×</b><u style="--w:${Math.round(100 * q / mx)}%"></u></a></li>`).join('')}</ul>`); }
 
   // pares com outras marcas, com as mesmas exclusões do ranking de dupes. Lá só entram donos diferentes; aqui, os do mesmo dono vão à parte.
   function pares(k) { const v = new Set(), l = []; NOS.forEach(n => n.dp.forEach(d => { const o = NOS[d[0]]; if (n.m !== k && o.m !== k) return; const c = Math.min(n.i, o.i) + '-' + Math.max(n.i, o.i); if (v.has(c) || n.sus & RUIM || o.sus & RUIM || Math.min(n.q, o.q) < 8) return; v.add(c); l.push(n.m === k ? [n, o, d[1]] : [o, n, d[1]]); }));
@@ -98,6 +100,18 @@ ${com.length < MIN ? `<div class="alerta"><strong>São poucos preços</strong><p
   const refaz = (id, h) => { const e = corpo.querySelector('#pm-' + id); e.outerHTML = h; };
   troca.innerHTML = D.marcas.map((m, k) => [m.nome, k]).sort((a, b) => a[0].localeCompare(b[0], 'pt')).map(([n, k]) => `<option value="${k}">${esc(n)}</option>`).join('');
 
+  // ---------------- aba Marcas: a lista de todas, com busca, ordem e grupo
+  const $m = s => document.querySelector('#marcas ' + s), lista = $m('#mlLista'), limpo = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’.]/g, ''); let todas = false;
+  function pintaLista() { if (!lista) return; const t = limpo($m('#mlBusca').value.trim()), g = $m('#mlGrupo').value, az = $m('#mlOrdem').value === 'az', celular = innerWidth <= 480;
+    const l = D.marcas.map((m, k) => k).filter(k => (!g || D.marcas[k].g === +g) && (!t || limpo(D.marcas[k].nome + ' ' + D.marcas[k].dono).includes(t))).sort((a, b) => (az ? 0 : DA[b].length - DA[a].length) || D.marcas[a].nome.localeCompare(D.marcas[b].nome, 'pt'));
+    const corte = todas || t || g ? l.length : celular ? 12 : 25;
+    lista.innerHTML = l.slice(0, corte).map(k => `<a class="mlC" href="#m-${slug(k)}" data-marca="${k}">${logo(k, celular ? 28 : 34)}<span><strong>${esc(D.marcas[k].nome)}</strong><small>${pl(DA[k].length, 'produto', 'produtos')}</small></span></a>`).join('');
+    $m('#mlN').textContent = !l.length ? 'Nenhuma marca com esse nome.' : corte < l.length ? `${fmt(corte)} de ${fmt(l.length)} marcas` : pl(l.length, 'marca', 'marcas');
+    const b = $m('#mlMais'); b.hidden = corte >= l.length; b.textContent = `Mostrar todas as ${fmt(l.length)} marcas`; }
+  if (lista) { $m('#mlGrupo').innerHTML = '<option value="">Todos os grupos</option>' + D.grupos.map((g, k) => D.marcas.some(m => m.g === k) ? `<option value="${k}">${esc(g.nome)}</option>` : '').join('');
+    $m('#mlBusca').addEventListener('input', pintaLista); $m('#mlOrdem').addEventListener('change', pintaLista); $m('#mlGrupo').addEventListener('change', pintaLista);
+    $m('#mlMais').onclick = () => { const n = lista.children.length; todas = true; pintaLista(); lista.children[n].focus({ preventScroll: true }); }; let era = innerWidth <= 480; addEventListener('resize', () => { if (era !== (innerWidth <= 480)) { era = !era; pintaLista(); } }); pintaLista(); }
+
   // ---------------- endereço, voltar e avançar
   // FUNDO guarda o que estava atrás de cada ficha (#p-…, #i-…) quando a pessoa saiu dela, para o "voltar" remontar a mesma tela.
   const FUNDO = new Map(), ROLOU = new Map(), aberta = () => H.aba() === 'marca';
@@ -105,7 +119,7 @@ ${com.length < MIN ? `<div class="alerta"><strong>São poucos preços</strong><p
     if (k !== atual) { atual = k; ordem = 'geral'; quantos = PASSO; quantosD = [PASSO, PASSO]; corpo.innerHTML = ''; }
     H.vaiAba('marca', null, true); if (!corpo.innerHTML) pinta(); else pintaMapinha(); troca.value = k; document.title = `${D.marcas[k].nome} · ${TITULO}`; try { history.scrollRestoration = 'manual'; } catch (e) { }
     const veio = !!(history.state && history.state.marca); volta.textContent = veio ? '← Voltar' : '← Todas as marcas'; volta.dataset.veio = veio ? '1' : ''; scrollTo(0, topo ? 0 : ROLOU.get(k) || 0); }
-  function vai(k) { if (aberta() && k === atual && location.hash === '#m-' + slug(k)) return;
+  function vai(k) { document.querySelectorAll('.sug').forEach(x => x.hidden = true); if (aberta() && k === atual && location.hash === '#m-' + slug(k)) return;
     if (/^#[pi]-/.test(location.hash)) FUNDO.set(location.hash, aberta() ? atual : H.aba());
     try { history.pushState({ marca: 1 }, '', '#m-' + slug(k)); } catch (e) { location.hash = '#m-' + slug(k); } mostra(k, true); const t = corpo.querySelector('h2'); if (t && document.activeElement !== troca) t.focus({ preventScroll: true }); }
   // chamada por daHash() em mapa.js; devolve true quando o endereço é de marca
